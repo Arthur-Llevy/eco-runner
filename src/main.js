@@ -4,7 +4,7 @@ import { createInput } from "./engine/input.js";
 import { startLoop } from "./engine/loop.js";
 import { loadLevel, LEVELS } from "./levels/loader.js";
 import { createGame } from "./game.js";
-import { onAction } from "./ui/overlay.js";
+import { onAction, onLearnMore, onLearnMoreClose, hideLearnMore } from "./ui/overlay.js";
 import { ensureAudio, toggleMute } from "./engine/audio.js";
 
 const view = createViewport(document.getElementById("game"), document.getElementById("game-wrap"));
@@ -14,6 +14,8 @@ const input = createInput({ onStart: () => game?.start() });
 const requested = new URLSearchParams(location.search).get("fase");
 game = createGame(view, input, await loadLevel(LEVELS.includes(requested) ? requested : LEVELS[0]));
 onAction(() => game.start());
+onLearnMore(() => game.learnMore());
+onLearnMoreClose(hideLearnMore);
 
 // Navegadores só liberam áudio depois de um gesto do usuário.
 addEventListener("pointerdown", ensureAudio);
