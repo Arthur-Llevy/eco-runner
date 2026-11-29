@@ -103,7 +103,7 @@ export function updateFlood(g, dt, hooks) {
     if (f.submerged >= cfg.drownTime) {
       f.submerged = 0;
       say("🫧 Você ficou tempo demais debaixo d'água!");
-      hooks.hit();
+      hooks.hit("flood");
       if (g.state !== "playing") return;
     }
   } else f.submerged = Math.max(0, f.submerged - dt * 2);

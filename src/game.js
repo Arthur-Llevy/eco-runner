@@ -12,8 +12,8 @@ import {
 } from "./render/scenery.js";
 import { updateHUD, drawProgress, drawAirMeter, drawTrashCounts } from "./ui/hud.js";
 import { say, updateToast } from "./ui/toast.js";
-import { showOverlay, hideOverlay, setIntro } from "./ui/overlay.js";
-import { hideAlert } from "./ui/alert.js";
+import { showOverlay, hideOverlay, setIntro, showLearnMore } from "./ui/overlay.js";
+import { hideAlert, showAlert, updateAlert } from "./ui/alert.js";
 import { loadLevel, LEVELS } from "./levels/loader.js";
 import { initFlood, updateFlood, onFloodHit, drawFloodWorld, drawFloodOverlay, drawFloodHud } from "./flood.js";
 
@@ -57,6 +57,7 @@ export function createGame(view, input, levelData) {
     finishHintCooldown: 0,
     shake: 0,
     deadTrees: 0,
+    lastDamage: null,
   };
 
   // Largura visível em coordenadas do mundo (o canvas é escalado por view.scale).
@@ -76,6 +77,7 @@ export function createGame(view, input, levelData) {
     g.decor = generateDecor(L);
     g.deadTrees = g.decor.filter((d) => d.type === "deadTree").length;
     g.shake = 0;
+    g.lastDamage = null;
     g.particles = [];
     g.checkpoints = (L.checkpoints ?? []).map((x) => ({ x, reached: false }));
     g.checkpoint = L.spawnX;
@@ -116,21 +118,21 @@ export function createGame(view, input, levelData) {
     }
   }
 
-  function hit() {
+  function hit(cause = "hazard") {
     const p = g.player;
     if (p.inv > 0) return;
     g.lives--;
+    g.lastDamage = cause;
     g.shake = SHAKE_TIME;
     sfx.hit();
     updateHUD(g);
     if (g.lives <= 0) {
       g.state = "over";
       hideAlert();
-      showOverlay(
-        ["FIM DE", "JOGO."],
-        "A cidade ainda precisa da sua ajuda. Tente novamente e recolha as sementes para recuperar o parque.",
-        "TENTAR DE NOVO",
-      );
+      const defeatText = g.flood
+        ? "A enchente avançou e moradores ficaram em risco. Lixo nas ruas pode obstruir a drenagem, enquanto a ocupação de áreas vulneráveis e a impermeabilização do solo aumentam os impactos das chuvas."
+        : "A poluição do ar e os resíduos descartados irregularmente prejudicam a saúde e degradam os espaços urbanos. A cidade precisa de áreas verdes, descarte correto e menos fontes de poluição.";
+      showOverlay(["FIM DE", "JOGO."], defeatText, "TENTAR DE NOVO");
       return;
     }
     onFloodHit(g);
@@ -138,7 +140,19 @@ export function createGame(view, input, levelData) {
     p.y = g.level.ground - p.h;
     p.vy = 0;
     p.inv = INVULNERABLE_TIME;
-    say("Cuidado! Você perdeu uma vida.");
+    if (g.flood) {
+      say("Cuidado! Você perdeu uma vida na enchente.", 3.2);
+      say("🌊 Enchentes podem causar afogamentos, acidentes e contato com água contaminada. Nunca atravesse áreas alagadas.", 4.5);
+    } else {
+      const messages = {
+        smog: ["🌫 POLUIÇÃO DO AR", "A fumaça pode agravar doenças respiratórias e cardiovasculares."],
+        bin: ["🗑 DESCARTE IRREGULAR", "Resíduos nas ruas contaminam o solo e a água e podem atrair animais transmissores de doenças."],
+        vent: ["♨ JATO DE VAPOR", "O jato de vapor quente pode causar queimaduras. Emissões urbanas também podem prejudicar a qualidade do ar."],
+        hazard: ["⚠ PERIGO URBANO", "A poluição e o descarte inadequado de resíduos afetam a saúde e o ambiente."],
+      };
+      const [title, explanation] = messages[cause] ?? messages.hazard;
+      showAlert(title, `Você perdeu uma vida. ${explanation}`, "danger", 4.5);
+    }
   }
 
   function changeAir(delta) {
@@ -170,6 +184,7 @@ export function createGame(view, input, levelData) {
       ["CIDADE", "RENOVADA!"],
       "Você recuperou o parque e mostrou que pequenas atitudes ajudam a construir cidades mais sustentáveis. A ODS 11 começa com todos nós.",
       g.level.next ? "PRÓXIMA FASE" : "JOGAR NOVAMENTE",
+      { learnMore: true },
     );
   }
 
@@ -180,6 +195,7 @@ export function createGame(view, input, levelData) {
       ["BAIRRO", "A SALVO!"],
       `Você resgatou ${rescued} de ${total} moradores. Cidades resilientes precisam de alerta, drenagem limpa e solidariedade (ODS 11.5).`,
       g.level.next ? "PRÓXIMA FASE" : "JOGAR NOVAMENTE",
+      { learnMore: true },
     );
   }
 
@@ -188,12 +204,33 @@ export function createGame(view, input, levelData) {
     sfx.hit();
     showOverlay(
       ["A ÁGUA", "VENCEU."],
-      "Moradores demais ficaram para trás. Limpe os bueiros para a água subir mais devagar e leve todos ao ponto alto a tempo.",
+      "A enchente avançou antes que todos chegassem a um local seguro. Resíduos podem bloquear bueiros e canais; a impermeabilização do solo e a ocupação de áreas vulneráveis ampliam os prejuízos das chuvas.",
       "TENTAR DE NOVO",
     );
   }
 
+  function learnMore() {
+    if (g.flood) {
+      showLearnMore("COMO REDUZIR OS RISCOS DE ENCHENTES", [
+        "Em Recife, rios, canais e áreas baixas podem transbordar ou alagar durante chuvas intensas. O risco também aumenta quando resíduos bloqueiam a drenagem e quando o solo fica coberto por concreto e asfalto.",
+        "Nunca jogue lixo nas ruas, em canais ou perto de bueiros. Separe os resíduos e use a coleta adequada para evitar que sejam levados pela chuva até a rede de drenagem.",
+        "Acompanhe os avisos da Defesa Civil e da Prefeitura, combine pontos de encontro com sua família e conheça caminhos para chegar a locais seguros.",
+        "Durante um alagamento, não atravesse ruas ou áreas inundadas, a pé ou de veículo. Não tente desobstruir bueiros com a água em movimento; afaste-se e siga as orientações oficiais.",
+        "Ajude vizinhos que precisem de apoio, sem colocar sua própria segurança em risco. Prevenção, informação e solidariedade tornam a cidade mais resiliente (ODS 11.5).",
+      ]);
+    } else {
+      showLearnMore("ATITUDES PARA UMA CIDADE MAIS LIMPA", [
+        "A ODS 11.6 busca reduzir o impacto ambiental das cidades, com atenção à qualidade do ar e à gestão dos resíduos. Em Recife, isso também significa cuidar das praias, dos canais, dos rios, das praças e dos parques.",
+        "Separe materiais recicláveis, descarte o lixo nos locais e horários corretos e nunca deixe resíduos em ruas, canais, rios ou na faixa de areia. O lixo levado pela chuva pode chegar à rede de drenagem e ao mar.",
+        "Reduza descartáveis, reutilize embalagens e procure os serviços de coleta seletiva disponíveis no seu bairro. Quando possível, participe de ações comunitárias de limpeza e cuidado com áreas verdes.",
+        "Para trajetos possíveis, caminhar, pedalar ou usar transporte coletivo ajuda a reduzir emissões. Preserve árvores e espaços públicos: áreas verdes contribuem para o bem-estar e para uma cidade mais saudável.",
+        "Pequenas escolhas individuais, somadas a políticas públicas e serviços urbanos eficientes, ajudam a construir uma cidade mais sustentável.",
+      ]);
+    }
+  }
+
   function update(dt) {
+    updateAlert(dt);
     if (g.state !== "playing") return;
     const p = g.player;
     const L = g.level;
@@ -235,7 +272,10 @@ export function createGame(view, input, levelData) {
       if (g.state !== "playing") return;
     }
 
-    if (p.inv <= 0 && g.hazards.some((h) => touchesHazard(h, p))) hit();
+    if (p.inv <= 0) {
+      const hazard = g.hazards.find((h) => touchesHazard(h, p));
+      if (hazard) hit(hazard.type);
+    }
     if (g.state !== "playing") return;
 
     for (const cp of g.checkpoints) {
@@ -314,5 +354,5 @@ export function createGame(view, input, levelData) {
   }
 
   build();
-  return { start, restart, update, render, state: g };
+  return { start, restart, update, render, learnMore, state: g };
 }
