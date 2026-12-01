@@ -3,6 +3,9 @@ import { sfx } from "./engine/audio.js";
 import { updateHUD } from "./ui/hud.js";
 import { say } from "./ui/toast.js";
 import { rect, circle } from "./render/draw.js";
+import { createTrash, TRASH_TYPES } from "./entities/trash.js";
+
+const MAX_ARENA_TRASH = 14;
 
 export function initBoss(g, L) {
   g.boss = null;
@@ -16,10 +19,10 @@ export function initBoss(g, L) {
     hitCooldown: 0,
     stun: 0,
     attack: null,
+    stompSide: 1,
     shockwaves: [],
     projectiles: [],
-    trashRespawnTimer: 6,
-    periodicTrashTimer: 5,
+    periodicTrashTimer: 3,
   };
 }
 
@@ -35,29 +38,39 @@ export function updateBoss(g, dt, hit, win, attackPressed = false) {
 
   if (arenaActive) {
     b.periodicTrashTimer -= dt;
-    b.trashRespawnTimer = 6;
     if (b.periodicTrashTimer <= 0) {
-      b.periodicTrashTimer = 5 + Math.random() * 4;
-      const spawnPoints = [
-        [2580, 559], [2700, 559], [2820, 559], [2960, 559],
-        [3100, 559], [3290, 559], [3480, 559], [2685, 476],
-        [2385, 396], [2580, 396], [2110, 476], [3050, 476],
-      ];
+      b.periodicTrashTimer = 3.5 + Math.random() * 2.5;
+      const spawnX = Math.max(
+        b.arenaStart,
+        Math.min(g.level.width - 80, p.x + Math.round(Math.random() * 700 - 350)),
+      );
+      const nearbyPlatforms = g.platforms.filter(
+        (platform) => spawnX >= platform.x - 20 && spawnX <= platform.x + platform.w + 20,
+      );
+      const platform = nearbyPlatforms.length && Math.random() < 0.25
+        ? nearbyPlatforms[Math.floor(Math.random() * nearbyPlatforms.length)]
+        : null;
+      const spawnY = platform ? platform.y - 28 : ground - 26;
       const collected = g.trash.filter((trash) => trash.got);
-      const candidates = collected.length ? collected : g.trash;
-      const amount = Math.random() < 0.35 ? 2 : 1;
+      const amount = Math.random() < 0.5 ? 2 : 1;
 
-      for (let i = 0; i < amount && i < candidates.length; i++) {
-        const trash = candidates[(Math.floor(Math.random() * candidates.length) + i) % candidates.length];
-        const point = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
-        trash.x = Math.max(2450, Math.min(3500, point[0] + Math.round(Math.random() * 120 - 60)));
-        trash.y = point[1] + (point[1] < 500 ? Math.round(Math.random() * 40 - 20) : 0);
-        trash.got = false;
+      for (let i = 0; i < amount; i++) {
+        const x = Math.max(b.arenaStart, Math.min(g.level.width - 50, spawnX + i * 55));
+        const type = Object.keys(TRASH_TYPES)[Math.floor(Math.random() * Object.keys(TRASH_TYPES).length)];
+        const trash = collected.pop();
+        if (trash) {
+          trash.x = x;
+          trash.y = spawnY;
+          trash.got = false;
+        } else if (g.trash.filter((item) => !item.got).length < MAX_ARENA_TRASH) {
+          g.trash.push(createTrash({ x, y: spawnY, type }));
+        }
       }
-      say("♻ Novos resíduos apareceram na arena!");
+      updateHUD(g);
+      say("♻ Resíduos surgiram perto de você!");
     }
   } else {
-    b.periodicTrashTimer = 5;
+    b.periodicTrashTimer = 3;
   }
 
   if (attackPressed && b.projectiles.length < 8) {
@@ -94,6 +107,7 @@ export function updateBoss(g, dt, hit, win, attackPressed = false) {
   if (arenaActive && b.timer <= 0) {
     b.timer = b.stompCooldown;
     b.attack = { kind: "stomp", time: 0.55 };
+    b.stompSide *= -1;
     say("⚠ Monstro preparando o pisão!");
   }
   if (b.attack) {
@@ -166,35 +180,53 @@ export function drawBoss(ctx, g) {
   ctx.save();
   ctx.translate(x + b.w / 2, ground);
   if (b.stun > 0) ctx.rotate(Math.sin(performance.now() * 0.03) * 0.04);
-  ctx.fillStyle = "#4f5b52";
+
+  // Colosso construído por blocos enormes de pedra e concreto.
+  ctx.fillStyle = "#686b62";
+  ctx.fillRect(-48, -88, 43, 88);
+  ctx.fillRect(5, -92, 43, 92);
+  ctx.fillStyle = "#77796f";
+  ctx.fillRect(-70, -155, 140, 83);
+  ctx.fillRect(-58, -170, 116, 32);
+  ctx.fillRect(-92, -138, 36, 92);
+  ctx.fillRect(56, -138, 36, 92);
+  ctx.fillStyle = "#85877b";
+  ctx.fillRect(-103, -72, 46, 38);
+  ctx.fillRect(57, -72, 46, 38);
+  ctx.fillStyle = "#595d55";
+  ctx.fillRect(-30, -188, 60, 55);
+  ctx.fillStyle = "#8b8d82";
   ctx.beginPath();
-  ctx.ellipse(0, -58, b.w * 0.54, 58, 0, 0, Math.PI * 2);
+  ctx.moveTo(-28, -184);
+  ctx.lineTo(-48, -168);
+  ctx.lineTo(-38, -145);
+  ctx.lineTo(38, -145);
+  ctx.lineTo(48, -168);
+  ctx.lineTo(28, -184);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "#7d8d7a";
-  ctx.beginPath();
-  ctx.ellipse(-18, -112, 46, 62, -0.15, 0, Math.PI * 2);
-  ctx.ellipse(30, -125, 38, 54, 0.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#d9534f";
-  circle(ctx, -27, -76, 17, "#d9534f");
-  ctx.fillStyle = "#e8b923";
-  circle(ctx, 24, -96, 16, "#e8b923");
-  ctx.fillStyle = "#3fa86b";
-  circle(ctx, -5, -132, 18, "#3fa86b");
-  ctx.fillStyle = "#17352d";
-  circle(ctx, -18, -115, 7, "#17352d");
-  circle(ctx, 18, -115, 7, "#17352d");
-  ctx.fillStyle = "#fffdf0";
-  circle(ctx, -16, -117, 2.5, "#fffdf0");
-  circle(ctx, 20, -117, 2.5, "#fffdf0");
-  ctx.strokeStyle = "#17352d";
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(0, -99, 22, 0.15, Math.PI - 0.15);
-  ctx.stroke();
+
+  ctx.fillStyle = "#d95c42";
+  circle(ctx, -18, -163, 6, "#d95c42");
+  circle(ctx, 18, -163, 6, "#d95c42");
+  ctx.fillStyle = "#252e29";
+  ctx.fillRect(-24, -151, 48, 8);
   ctx.fillStyle = "#3b82c4";
-  ctx.fillRect(-b.w / 2 - 10, -76, 24, 28);
-  ctx.fillRect(b.w / 2 - 14, -76, 24, 28);
+  ctx.fillRect(-48, -116, 17, 24);
+  ctx.fillStyle = "#d9534f";
+  circle(ctx, 48, -118, 12, "#d9534f");
+  ctx.fillStyle = "#3fa86b";
+  circle(ctx, -8, -196, 10, "#3fa86b");
+  ctx.strokeStyle = "#4a4d46";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(-42, -138);
+  ctx.lineTo(-24, -120);
+  ctx.lineTo(-36, -96);
+  ctx.moveTo(42, -138);
+  ctx.lineTo(24, -120);
+  ctx.lineTo(36, -96);
+  ctx.stroke();
   ctx.restore();
 
   const trashColors = { paper: "#3b82c4", plastic: "#d9534f", metal: "#e8b923", glass: "#3fa86b" };

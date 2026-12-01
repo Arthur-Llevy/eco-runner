@@ -20,7 +20,11 @@ export function updateHUD(g) {
   $("rescued").textContent = `${g.rescued} / ${g.rescueGoal}`;
   $("lives").textContent = g.lives;
   $("score").textContent = String(g.score).padStart(3, "0");
-  $("goal-tip").textContent = flood ? `${g.rescueGoal} MORADORES` : `${g.seedGoal} SEMENTES`;
+  $("goal-tip").textContent = boss
+    ? "ATIRE LIXO"
+    : flood
+      ? `${g.rescueGoal} MORADORES`
+      : `${g.seedGoal} SEMENTES`;
 }
 
 // Barra de restauração desenhada no canvas.

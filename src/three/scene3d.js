@@ -251,6 +251,7 @@ export function createScene3D(canvas, wrap, g) {
       let seed = 7;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       for (let x = -6; x < W + 20; x += 4 + rnd() * 5) {
+        if (g.boss && x >= X(g.boss.arenaStart - 200)) continue;
         const s = 0.3 + rnd() * 0.35;
         const b = new THREE.Group();
         b.add(sphere("#6b6f55", s, [0, s * 0.7, 0], {}));
@@ -260,6 +261,7 @@ export function createScene3D(canvas, wrap, g) {
         root.add(b);
       }
       for (let x = 22; x < W + 20; x += 42 + rnd() * 14) {
+        if (g.boss && x >= X(g.boss.arenaStart - 200)) continue;
         const pole = new THREE.Group();
         pole.add(cyl("#4a3f33", 0.09, 9, [0, 4.5, 0]));
         pole.add(box("#4a3f33", [1.6, 0.12, 0.12], [0, 8.2, 0]));
@@ -385,11 +387,33 @@ export function createScene3D(canvas, wrap, g) {
 
     if (g.boss && dyn.boss) {
       const b = g.boss;
-      dyn.boss.position.set(X(b.x + b.w / 2), 0, 0);
+      const bossCenter = b.x + b.w / 2;
+      const playerCenter = p.x + p.w / 2;
+      const direction = playerCenter < bossCenter ? -1 : 1;
+      const targetFacing = direction * 0.72;
+      dyn.boss.position.set(X(bossCenter), 0, 0);
+      dyn.boss.rotation.y += (targetFacing - dyn.boss.rotation.y) * Math.min(1, dt * 3);
+      const walking = Math.abs(b.vx) > 0;
+      const stride = walking ? Math.sin(now * 5.2) : Math.sin(now * 1.3) * 0.04;
+      dyn.boss.userData.torso.position.y = 2.85 + (walking ? Math.abs(stride) * 0.13 : Math.sin(now * 2) * 0.025);
+      dyn.boss.userData.torso.rotation.z = walking ? direction * -0.055 : 0;
+      dyn.boss.userData.legs.forEach((leg, i) => {
+        leg.rotation.z = walking ? stride * (i === 0 ? 0.42 : -0.42) : 0;
+      });
+      dyn.boss.userData.arms.forEach((arm, i) => {
+        const side = i === 0 ? -1 : 1;
+        const swinging = walking ? stride * -side * 0.13 : Math.sin(now * 1.8 + i) * 0.025;
+        let raised = 0;
+        if (b.attack?.kind === "stomp" && side === b.stompSide) {
+          const progress = 1 - b.attack.time / 0.55;
+          const swing = progress < 0.7 ? progress / 0.7 : (1 - progress) / 0.3;
+          raised = -side * Math.max(0, swing) * 1.05;
+        }
+        arm.rotation.z = swinging + raised;
+      });
+      dyn.boss.userData.head.rotation.z = Math.sin(now * 1.8) * 0.025;
       if (b.stun > 0) dyn.boss.rotation.z = Math.sin(now * 32) * 0.025;
       else dyn.boss.rotation.z *= 0.85;
-      dyn.boss.userData.core.material.emissiveIntensity = b.hitCooldown > 0 ? 2.4 : 0.9;
-      dyn.boss.userData.coreRing.scale.setScalar(1 + Math.sin(now * 5) * 0.05);
 
       while (dyn.bossProjectiles.length < b.projectiles.length) {
         const projectile = sphere("#d9534f", 0.22, [0, 0, 0], { emissive: "#ff8a65", emissiveIntensity: 0.5 });
@@ -428,6 +452,13 @@ export function createScene3D(canvas, wrap, g) {
       m.visible = !s.got;
       m.position.set(X(s.x), Y(s.y) + Math.sin(now * 3 + s.t) * 0.14, 0);
       m.rotation.y = now * 1.8 + s.t;
+    }
+    while (dyn.trash.length < g.trash.length) {
+      const t = g.trash[dyn.trash.length];
+      const m = makeTrash(t.type);
+      m.userData.t = t;
+      root.add(m);
+      dyn.trash.push(m);
     }
     for (const m of dyn.trash) {
       const t = m.userData.t;

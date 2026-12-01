@@ -278,7 +278,7 @@ export function createGame(view, input, levelData) {
     g.particles = updateParticles(g.particles, dt);
 
     g.finishHintCooldown = Math.max(0, g.finishHintCooldown - dt);
-    if (!g.flood && p.x > L.width - 100) {
+    if (!g.flood && !g.boss && p.x > L.width - 100) {
       if (g.collected >= g.seedGoal) finish();
       else if (g.finishHintCooldown === 0) {
         const left = g.seedGoal - g.collected;

@@ -547,19 +547,62 @@ export function makeFlag(poleH = 1.75, w = 0.95) {
 
 export function makeTrashMonster() {
   const g = new THREE.Group();
-  g.add(sphere("#4f5b52", [2.0, 1.5, 1.65], [0, 1.65, 0]));
-  g.add(sphere("#7d8d7a", [1.1, 1.55, 1.25], [-0.55, 3.15, 0]));
-  g.add(sphere("#657467", [0.95, 1.35, 1.18], [0.65, 3.35, 0]));
-  g.add(sphere("#d9534f", [0.5, 0.5, 0.5], [-0.85, 2.15, 1.45]));
-  g.add(sphere("#e8b923", [0.45, 0.45, 0.45], [0.75, 2.55, 1.35]));
-  g.add(sphere("#3fa86b", [0.52, 0.52, 0.52], [-0.05, 3.75, 1.28]));
-  g.add(sphere("#17352d", [0.18, 0.18, 0.12], [-0.45, 3.1, 1.55]));
-  g.add(sphere("#17352d", [0.18, 0.18, 0.12], [0.45, 3.1, 1.55]));
-  g.add(box("#3b82c4", [0.8, 0.9, 0.7], [-1.55, 2.05, 0]));
-  g.add(box("#d9534f", [0.8, 0.9, 0.7], [1.55, 2.05, 0]));
-  g.add(bannerSprite("MONSTRO DO LIXO", "#6d3b32", "#fff1d3", 3.8, 0.72));
-  g.children.at(-1).position.set(0, 5.25, 0);
-  g.userData.core = g.children[5];
-  g.userData.coreRing = g.children[5];
+  g.scale.setScalar(0.82);
+
+  const torso = new THREE.Group();
+  torso.position.y = 2.85;
+  g.add(torso);
+  torso.add(box("#666960", [2.75, 2.15, 1.75], [0, 0, 0]));
+  torso.add(box("#77796f", [2.35, 1.25, 1.85], [0, 0.55, 0.04]));
+  torso.add(box("#51554d", [1.65, 0.72, 0.18], [0, -0.3, 0.93]));
+  torso.add(box("#8c5946", [0.12, 0.42, 0.1], [0.22, -0.7, 1.0]));
+  torso.add(box("#8c5946", [0.1, 0.32, 0.1], [-0.24, -0.02, 1.0]));
+
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.72, 2.55, 0);
+    leg.add(box(side < 0 ? "#77796f" : "#686b62", [0.92, 1.2, 1.05], [0, -0.56, 0]));
+    leg.add(sphere("#85877b", [0.57, 0.48, 0.62], [0, -1.12, 0.02]));
+    leg.add(box("#5c6058", [0.9, 1.05, 0.95], [0, -1.72, 0.02]));
+    leg.add(box("#494d46", [1.05, 0.42, 1.2], [0.08, -2.35, 0.15]));
+    g.add(leg);
+    legs.push(leg);
+  }
+
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 1.48, 4.0, 0);
+    arm.add(sphere("#85877b", [0.86, 0.82, 0.9], [0, 0, 0]));
+    arm.add(box(side < 0 ? "#77796f" : "#686b62", [0.92, 1.35, 1.05], [side * 0.08, -0.92, 0]));
+    arm.add(sphere("#77796f", [0.58, 0.52, 0.62], [side * 0.08, -1.62, 0]));
+    arm.add(box("#686b62", [0.82, 1.1, 0.95], [side * 0.12, -2.18, 0]));
+    arm.add(box("#85877b", [0.95, 0.68, 0.95], [side * 0.12, -2.92, 0.08]));
+    g.add(arm);
+    arms.push(arm);
+  }
+
+  const head = new THREE.Group();
+  head.position.set(0, 4.95, 0);
+  head.add(box("#77796f", [1.72, 1.42, 1.45], [0, 0, 0]));
+  head.add(box("#4f514b", [1.15, 0.38, 0.08], [0, -0.28, 0.78]));
+  head.add(sphere("#d95c42", [0.13, 0.13, 0.08], [-0.38, 0.08, 0.82], { emissive: "#ff6a45", emissiveIntensity: 1.5 }));
+  head.add(sphere("#d95c42", [0.13, 0.13, 0.08], [0.38, 0.08, 0.82], { emissive: "#ff6a45", emissiveIntensity: 1.5 }));
+  head.add(box("#292d29", [0.58, 0.12, 0.08], [0, -0.48, 0.84]));
+  head.add(cyl("#e8b923", 0.2, 0.62, [-0.18, 0.78, 0], { outline: 0.025 }));
+  g.add(head);
+
+  // Sucata colorida presa entre as placas de pedra.
+  g.add(box("#3b82c4", [0.58, 0.7, 0.16], [1.05, 3.9, 0.92]));
+  g.add(sphere("#d9534f", 0.34, [-1.05, 4.0, -0.45]));
+  g.add(sphere("#3fa86b", 0.32, [1.0, 4.3, -0.5]));
+  g.add(bannerSprite("COLOSSO DO LIXO", "#4f514b", "#fff1d3", 3.8, 0.62));
+  g.children.at(-1).position.set(0, 6.85, 0);
+
+  g.userData.torso = torso;
+  g.userData.head = head;
+  g.userData.arms = arms;
+  g.userData.legs = legs;
   return g;
 }
