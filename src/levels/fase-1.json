@@ -1,6 +1,24 @@
 {
   "id": "fase-1",
-  "name": "Centro cinzento",
+  "name": "Centro do Recife",
+  "place": "CENTRO DO RECIFE",
+  "intro": "Recife, numa manhã abafada. Lixo na rua e fumaça de escapamento deixaram o centro cinzento. Separe o lixo na lixeira certa e plante sementes para o ar voltar a ficar limpo.",
+  "outro": "O centro do Recife voltou a respirar! Lixo separado vira reciclagem em vez de entupir bueiro, e árvore na praça é ar mais limpo (ODS 11.6). Mas o céu está fechando lá na Zona Norte…",
+  "story": [
+    {"title": ["RECIFE,", "HOJE."], "text": "O Recife é uma cidade baixa, cortada pelo Capibaribe e pelo Beberibe e cheia de canais. Todo lixo jogado na rua acaba indo parar nos bueiros e nos rios, e a cidade inteira sente."},
+    {"title": ["O CENTRO", "CINZENTO."], "text": "No centro, a fumaça dos carros e das chaminés deixou o ar pesado, as praças perderam as árvores e o lixo se acumula nas calçadas da Rua da Aurora à Av. Guararapes."},
+    {"title": ["SUA", "MISSÃO."], "text": "Corra pelos telhados, recolha o lixo separando por cor (papel, plástico, metal e vidro) e plante sementes: cada árvore melhora o ar. Isso é a ODS 11.6: reduzir o impacto ambiental das cidades, cuidando do lixo e da qualidade do ar."}
+  ],
+  "signs": [
+    { "x": 150, "text": "RUA DA AURORA" },
+    { "x": 1280, "text": "AV. DANTAS BARRETO" },
+    { "x": 2560, "text": "AV. GUARARAPES" }
+  ],
+  "events": [
+    { "x": 120, "text": "♻ Lixo na calçada vai parar no bueiro. Pegue e mande pra lixeira da cor certa!" },
+    { "x": 250, "text": "😷 Fumaça de escapamento! Perto dela o ar piora. Plantar árvores ajuda a limpar." },
+    { "x": 2900, "text": "🌳 Quase lá! A praça fica no fim da avenida." }
+  ],
   "next": "fase-2",
   "width": 3300,
   "ground": 585,

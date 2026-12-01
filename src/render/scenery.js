@@ -172,3 +172,22 @@ export function drawFinish(ctx, { camera, viewW, level, goalMet = true }) {
   ctx.fill();
   rect(ctx, fx - 45, g - 7, 100, 7, "#4e9860", 4);
 }
+
+// Placas de rua (nomes de ruas do Recife), definidas em `signs` no JSON da fase.
+export function drawSigns(ctx, { camera, viewW, level }) {
+  const g = level.ground;
+  ctx.font = "800 12px system-ui";
+  ctx.textAlign = "center";
+  for (const sg of level.signs ?? []) {
+    const sx = sg.x - camera;
+    if (sx < -150 || sx > viewW + 150) continue;
+    const w = ctx.measureText(sg.text).width + 22;
+    rect(ctx, sx - 2, g - 92, 4, 92, "#596f68", 2);
+    rect(ctx, sx - w / 2, g - 112, w, 26, "#1f4e8c", 5);
+    ctx.strokeStyle = "#f6f0d9";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(sx - w / 2 + 3, g - 109, w - 6, 20);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(sg.text, sx, g - 95);
+  }
+}

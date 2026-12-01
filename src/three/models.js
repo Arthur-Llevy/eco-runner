@@ -153,6 +153,36 @@ export function labelSprite(text, color = "#d9534f", size = 0.9) {
 }
 
 // Faixa com texto (ex.: "PONTO ALTO") virada para a câmera.
+// Placa de rua azul; a largura acompanha o tamanho do texto.
+export function streetSignSprite(text, h = 0.75) {
+  const key = `street|${text}`;
+  if (!textures.has(key)) {
+    const c = document.createElement("canvas");
+    const m = c.getContext("2d");
+    m.font = "900 30px system-ui, sans-serif";
+    c.width = Math.ceil(m.measureText(text).width) + 48;
+    c.height = 64;
+    const x = c.getContext("2d");
+    x.fillStyle = "#1f4e8c";
+    x.beginPath();
+    x.roundRect(2, 2, c.width - 4, 60, 10);
+    x.fill();
+    x.lineWidth = 3;
+    x.strokeStyle = "#f6f0d9";
+    x.strokeRect(9, 9, c.width - 18, 46);
+    x.fillStyle = "#ffffff";
+    x.font = "900 30px system-ui, sans-serif";
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillText(text, c.width / 2, 34);
+    textures.set(key, Object.assign(new THREE.CanvasTexture(c), { userData: { aspect: c.width / c.height } }));
+  }
+  const tex = textures.get(key);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
+  s.scale.set(h * tex.userData.aspect, h, 1);
+  return s;
+}
+
 export function bannerSprite(
   text,
   bg = "#2f6b47",

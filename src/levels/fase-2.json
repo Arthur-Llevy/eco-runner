@@ -1,8 +1,25 @@
 {
   "id": "fase-2",
-  "name": "Bairro ribeirinho",
+  "name": "Avenida Norte",
   "next": "fase-3",
-  "intro": "A Defesa Civil emitiu um alerta de enchente. Recolha o lixo que entope os bueiros, leve os moradores até o ponto alto e salve o bairro antes que a água suba.",
+  "place": "AVENIDA NORTE",
+  "intro": "Choveu forte no Recife e a Defesa Civil emitiu alerta. A Avenida Norte alaga toda vez que chove: tire o lixo dos bueiros, leve os moradores até o ponto alto e não deixe a água vencer.",
+  "outro": "A Avenida Norte não virou rio dessa vez! Bueiro limpo, alerta levado a sério e vizinho ajudando vizinho: é assim que uma cidade fica mais resiliente a desastres (ODS 11.5).",
+  "story": [
+    {"title": ["AVENIDA", "NORTE."], "text": "Quem mora no Recife conhece: é só cair uma chuva forte que a Avenida Norte vira rio. Carro parado, ônibus ilhado e gente com água pela canela."},
+    {"title": ["POR QUE", "ALAGA?"], "text": "A cidade é baixa e, com a maré cheia, a água demora a escoar. Se os bueiros estão entupidos de garrafa, sacola e entulho, a água da chuva simplesmente não tem para onde ir."},
+    {"title": ["SUA", "MISSÃO."], "text": "A Defesa Civil mandou o alerta. Antes da chuva apertar, tire o lixo dos bueiros e leve os moradores até o ponto alto. Isso é a ODS 11.5: reduzir as perdas causadas por desastres como enchentes."}
+  ],
+  "signs": [
+    { "x": 150, "text": "AV. NORTE" },
+    { "x": 1200, "text": "AV. NORTE" },
+    { "x": 2250, "text": "ABRIGO DA DEFESA CIVIL" }
+  ],
+  "events": [
+    { "x": 400, "text": "🕳 Bueiro entupido! É esse lixo que faz a Av. Norte alagar. Passe por cima pra recolher." },
+    { "x": 620, "text": "🧑 Tem morador esperando! Encoste nele pra levar até o ponto alto (até 2 por vez)." },
+    { "x": 1880, "text": "⬆ Suba as escadas até o ponto alto pra deixar os moradores em segurança." }
+  ],
   "width": 2600,
   "ground": 585,
   "spawnX": 90,

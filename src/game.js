@@ -25,6 +25,7 @@ import {
   drawGround,
   drawCheckpoint,
   drawFinish,
+  drawSigns,
 } from "./render/scenery.js";
 import {
   updateHUD,
@@ -51,6 +52,10 @@ const START_LIVES = 3;
 const KNOCKBACK = 170;
 const INVULNERABLE_TIME = 1.5;
 const SHAKE_TIME = 0.25;
+const EVENT_TOAST_TIME = 4.5;
+
+// Fases cuja história já foi mostrada (não repete ao tentar de novo).
+const seenStory = new Set();
 
 // Qualidade do ar (0-100): piora perto da fumaça, melhora ao plantar e reciclar.
 const AIR_START = 60;
@@ -111,6 +116,7 @@ export function createGame(view, input, levelData) {
     g.particles = [];
     g.checkpoints = (L.checkpoints ?? []).map((x) => ({ x, reached: false }));
     g.checkpoint = L.spawnX;
+    g.events = (L.events ?? []).map((e) => ({ ...e, done: false }));
     g.collected = 0;
     g.seedGoal = L.seedGoal ?? g.seeds.length;
     g.lives = START_LIVES;
@@ -123,10 +129,7 @@ export function createGame(view, input, levelData) {
     updateHUD(g);
   }
 
-  // Reinicia a fase atual (botão ↻), mesmo no meio da partida.
-  function restart() {
-    if (starting) return;
-    build();
+  function play() {
     g.state = "playing";
     hideOverlay();
     say(
@@ -138,25 +141,46 @@ export function createGame(view, input, levelData) {
     );
   }
 
+  // Reinicia a fase atual (botão ↻), mesmo no meio da partida.
+  function restart() {
+    if (starting) return;
+    build();
+    play();
+  }
+
+  // História da fase: uma tela por página, antes de começar a jogar.
+  function showStoryPage() {
+    const story = g.level.story;
+    const last = g.storyPage === story.length - 1;
+    const page = story[g.storyPage];
+    showOverlay(page.title, page.text, last ? "BORA!" : "CONTINUAR", `${g.level.place ?? "RECIFE"} • ${g.storyPage + 1}/${story.length}`);
+  }
+
   let starting = false;
 
   // Depois de vencer, o botão leva à próxima fase (ou volta à primeira).
   async function start() {
-    if (g.state === "playing" || starting) return;
+    if (starting) return;
+    if (g.state === "story") {
+      g.storyPage++;
+      if (g.storyPage < g.level.story.length) showStoryPage();
+      else play();
+      return;
+    }
+    if (g.state === "playing") return;
     starting = true;
     try {
       if (g.state === "won")
         g.level = await loadLevel(g.level.next ?? LEVELS[0]);
       build();
-      g.state = "playing";
-      hideOverlay();
-      say(
-        g.flood
-          ? "Alerta de enchente! Limpe os bueiros e ache os moradores."
-          : g.boss
-            ? "Colete lixo reciclável e pressione X para atacar o monstro."
-            : "Encontre as sementes e ajude a cidade!",
-      );
+      if (g.level.story?.length && !seenStory.has(g.level.id)) {
+        seenStory.add(g.level.id);
+        g.state = "story";
+        g.storyPage = 0;
+        showStoryPage();
+        return;
+      }
+      play();
     } finally {
       starting = false;
     }
@@ -214,7 +238,8 @@ export function createGame(view, input, levelData) {
     sfx.win();
     showOverlay(
       ["CIDADE", "RENOVADA!"],
-      "Você recuperou o parque e mostrou que pequenas atitudes ajudam a construir cidades mais sustentáveis. A ODS 11 começa com todos nós.",
+      g.level.outro ??
+        "Você recuperou o parque e mostrou que pequenas atitudes ajudam a construir cidades mais sustentáveis. A ODS 11 começa com todos nós.",
       g.level.next ? "PRÓXIMA FASE" : "JOGAR NOVAMENTE",
     );
   }
@@ -224,7 +249,8 @@ export function createGame(view, input, levelData) {
     sfx.win();
     showOverlay(
       ["BAIRRO", "A SALVO!"],
-      `Você resgatou ${rescued} de ${total} moradores. Cidades resilientes precisam de alerta, drenagem limpa e solidariedade (ODS 11.5).`,
+      `Você resgatou ${rescued} de ${total} moradores. ` +
+        (g.level.outro ?? "Cidades resilientes precisam de alerta, drenagem limpa e solidariedade (ODS 11.5)."),
       g.level.next ? "PRÓXIMA FASE" : "JOGAR NOVAMENTE",
     );
   }
@@ -307,6 +333,14 @@ export function createGame(view, input, levelData) {
       }
     }
 
+    // Dicas de contexto que aparecem quando o jogador chega a um ponto da fase.
+    for (const ev of g.events) {
+      if (!ev.done && p.x >= ev.x) {
+        ev.done = true;
+        say(ev.text, ev.seconds ?? EVENT_TOAST_TIME);
+      }
+    }
+
     g.particles = updateParticles(g.particles, dt);
 
     g.finishHintCooldown = Math.max(0, g.finishHintCooldown - dt);
@@ -348,6 +382,7 @@ export function createGame(view, input, levelData) {
     drawBackground(ctx, scene);
     drawDecor(ctx, scene);
     drawGround(ctx, scene);
+    drawSigns(ctx, scene);
     for (const pl of g.platforms) drawPlatform(ctx, pl, g.camera, scene.viewW);
     for (const cp of g.checkpoints)
       drawCheckpoint(ctx, cp.x, cp.reached, scene);
