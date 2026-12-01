@@ -1,12 +1,12 @@
-// Mensagens educativas sobre a ODS 11, mostradas a cada semente coletada.
+// Mensagens educativas sobre a ODS 11 (metas 11.5 e 11.6), mostradas a cada semente coletada.
 const FACTS = [
-  "ODS 11.7: Áreas verdes públicas reduzem ilhas de calor nas cidades!",
-  "ODS 11.6: Menos fumaça industrial melhora a qualidade do ar urbano.",
-  "ODS 11.2: Transporte limpo e ciclovias diminuem emissões de CO₂.",
-  "ODS 11.6: Gestão correta de resíduos evita enchentes e poluição.",
-  "ODS 11.B: Cidades arborizadas são mais resilientes às mudanças climáticas.",
-  "ODS 11.3: Urbanização sustentável equilibra moradia e meio ambiente.",
-  "ODS 11.A: Preservar parques conecta comunidades e biodiversidade.",
+  "ODS 11.6: Árvores filtram a poluição e deixam o ar da cidade mais limpo.",
+  "ODS 11.6: Lixo separado vira reciclagem, em vez de parar no Capibaribe.",
+  "ODS 11.6: Menos fumaça de escapamento e chaminé = ar melhor para respirar.",
+  "ODS 11.5: Bueiro sem lixo escoa a chuva e evita alagamento.",
+  "ODS 11.6: Uma praça arborizada fica mais fresca nos dias quentes do Recife.",
+  "ODS 11.5: Cidade preparada (drenagem, alerta e áreas verdes) sofre menos com enchentes.",
+  "ODS 11.6: Coleta seletiva reduz o lixo que vai para aterros e canais.",
 ];
 
 export function odsMessage(collected, goal) {

@@ -3,7 +3,7 @@
 import {
   THREE, U, mat, box, sphere, cyl,
   makePlayer, makeResident, animatePerson, makeSeed, makeTrash, makeDebris, makeDrain, makeSmog, makeBin, makeVent, updateVent,
-  makeDeadTree, makeGreenTree, makeLamp, makeChimney, makeFlag, bannerSprite,
+  makeDeadTree, makeGreenTree, makeLamp, makeChimney, makeFlag, bannerSprite, streetSignSprite,
 } from "./models.js";
 import { ventState } from "../entities/hazard.js";
 import { lerpHex, clamp } from "../engine/math.js";
@@ -223,6 +223,14 @@ export function createScene3D(canvas, wrap, g) {
     grass.position.set(W / 2 - 10, -0.1, -5.5);
     grass.receiveShadow = true;
     root.add(grass);
+
+    // Placas de rua (nomes de ruas do Recife), atrás da calçada.
+    for (const sg of L.signs ?? []) {
+      root.add(cyl("#596f68", 0.06, 2.6, [X(sg.x), 1.3, -2.6]));
+      const sign = streetSignSprite(sg.text);
+      sign.position.set(X(sg.x), 2.9, -2.6);
+      root.add(sign);
+    }
 
     root.add(hills(W + 220, -62, hillFar, 3.5, 1.6, 1.0));
     root.add(hills(W + 200, -40, hillNear, 2.2, 1.4, 3.7));
