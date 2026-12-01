@@ -1,21 +1,52 @@
 import { clamp, rand } from "./engine/math.js";
 import { sfx } from "./engine/audio.js";
 import { odsMessage } from "./ui/ods.js";
-import { createPlayer, resetPlayer, updatePlayer, drawPlayer } from "./entities/player.js";
+import {
+  createPlayer,
+  resetPlayer,
+  updatePlayer,
+  drawPlayer,
+} from "./entities/player.js";
 import { createSeed, touchesSeed, drawSeed } from "./entities/seed.js";
 import { createHazard, touchesHazard, drawHazard } from "./entities/hazard.js";
 import { createPlatform, drawPlatform } from "./entities/platform.js";
-import { createTrash, touchesTrash, drawTrash, TRASH_TYPES } from "./entities/trash.js";
+import {
+  createTrash,
+  touchesTrash,
+  drawTrash,
+  TRASH_TYPES,
+} from "./entities/trash.js";
 import { burst, updateParticles, drawParticles } from "./entities/particles.js";
 import {
-  generateDecor, drawBackground, drawDecor, drawPlanted, drawGround, drawCheckpoint, drawFinish, drawSigns,
+  generateDecor,
+  drawBackground,
+  drawDecor,
+  drawPlanted,
+  drawGround,
+  drawCheckpoint,
+  drawFinish,
+  drawSigns,
 } from "./render/scenery.js";
-import { updateHUD, drawProgress, drawAirMeter, drawTrashCounts } from "./ui/hud.js";
+import {
+  updateHUD,
+  drawProgress,
+  drawAirMeter,
+  drawTrashCounts,
+  drawBossHud,
+} from "./ui/hud.js";
 import { say, updateToast } from "./ui/toast.js";
 import { showOverlay, hideOverlay, setIntro } from "./ui/overlay.js";
 import { hideAlert } from "./ui/alert.js";
 import { loadLevel, LEVELS } from "./levels/loader.js";
-import { initFlood, updateFlood, onFloodHit, drawFloodWorld, drawFloodOverlay, drawFloodHud } from "./flood.js";
+import {
+  initFlood,
+  updateFlood,
+  onFloodHit,
+  drawFloodWorld,
+  drawFloodOverlay,
+  drawFloodHud,
+} from "./flood.js";
+import { initBoss, updateBoss, drawBoss } from "./boss.js";
 
 const START_LIVES = 3;
 const KNOCKBACK = 170;
@@ -72,7 +103,9 @@ export function createGame(view, input, levelData) {
     g.platforms = L.platforms.map(createPlatform);
     g.seeds = L.seeds.map(createSeed);
     g.trash = (L.trash ?? []).map(createTrash);
-    g.trashCount = Object.fromEntries(Object.keys(TRASH_TYPES).map((t) => [t, 0]));
+    g.trashCount = Object.fromEntries(
+      Object.keys(TRASH_TYPES).map((t) => [t, 0]),
+    );
     g.planted = [];
     g.air = AIR_START;
     g.airWarned = false;
@@ -90,6 +123,7 @@ export function createGame(view, input, levelData) {
     g.score = 0;
     g.camera = 0;
     initFlood(g, L);
+    initBoss(g, L);
     setIntro(L.intro);
     resetPlayer(g.player, L.spawnX, L.ground);
     updateHUD(g);
@@ -98,7 +132,13 @@ export function createGame(view, input, levelData) {
   function play() {
     g.state = "playing";
     hideOverlay();
-    say(g.flood ? "Alerta de enchente! Limpe os bueiros e ache os moradores." : "Encontre as sementes e ajude a cidade!");
+    say(
+      g.flood
+        ? "Alerta de enchente! Limpe os bueiros e ache os moradores."
+        : g.boss
+          ? "Colete lixo reciclável e pressione X para atacar o monstro."
+          : "Encontre as sementes e ajude a cidade!",
+    );
   }
 
   // Reinicia a fase atual (botão ↻), mesmo no meio da partida.
@@ -130,7 +170,8 @@ export function createGame(view, input, levelData) {
     if (g.state === "playing") return;
     starting = true;
     try {
-      if (g.state === "won") g.level = await loadLevel(g.level.next ?? LEVELS[0]);
+      if (g.state === "won")
+        g.level = await loadLevel(g.level.next ?? LEVELS[0]);
       build();
       if (g.level.story?.length && !seenStory.has(g.level.id)) {
         seenStory.add(g.level.id);
@@ -224,6 +265,16 @@ export function createGame(view, input, levelData) {
     );
   }
 
+  function bossWin() {
+    g.state = "won";
+    sfx.win();
+    showOverlay(
+      ["MONSTRO", "DERROTADO!"],
+      "Você lançou os resíduos reciclados contra o monstro da poluição e abriu espaço para uma cidade mais verde e limpa!",
+      "JOGAR NOVAMENTE",
+    );
+  }
+
   function update(dt) {
     if (g.state !== "playing") return;
     const p = g.player;
@@ -266,6 +317,11 @@ export function createGame(view, input, levelData) {
       if (g.state !== "playing") return;
     }
 
+    if (g.boss) {
+      updateBoss(g, dt, hit, bossWin, input.consumeAttack());
+      if (g.state !== "playing") return;
+    }
+
     if (p.inv <= 0 && g.hazards.some((h) => touchesHazard(h, p))) hit();
     if (g.state !== "playing") return;
 
@@ -288,11 +344,13 @@ export function createGame(view, input, levelData) {
     g.particles = updateParticles(g.particles, dt);
 
     g.finishHintCooldown = Math.max(0, g.finishHintCooldown - dt);
-    if (!g.flood && p.x > L.width - 100) {
+    if (!g.flood && !g.boss && p.x > L.width - 100) {
       if (g.collected >= g.seedGoal) finish();
       else if (g.finishHintCooldown === 0) {
         const left = g.seedGoal - g.collected;
-        say(`Faltam ${left} semente${left > 1 ? "s" : ""} para restaurar o parque.`);
+        say(
+          `Faltam ${left} semente${left > 1 ? "s" : ""} para restaurar o parque.`,
+        );
         g.finishHintCooldown = 3;
       }
     }
@@ -326,14 +384,16 @@ export function createGame(view, input, levelData) {
     drawGround(ctx, scene);
     drawSigns(ctx, scene);
     for (const pl of g.platforms) drawPlatform(ctx, pl, g.camera, scene.viewW);
-    for (const cp of g.checkpoints) drawCheckpoint(ctx, cp.x, cp.reached, scene);
+    for (const cp of g.checkpoints)
+      drawCheckpoint(ctx, cp.x, cp.reached, scene);
     for (const h of g.hazards) drawHazard(ctx, h, g.camera, scene.viewW);
     drawPlanted(ctx, g.planted, scene);
     for (const t of g.trash) drawTrash(ctx, t, g.camera, scene.viewW);
     drawFloodWorld(ctx, g, scene);
     for (const s of g.seeds) drawSeed(ctx, s, g.camera, scene.viewW);
+    if (g.boss) drawBoss(ctx, g);
     drawParticles(ctx, g.particles, g.camera);
-    if (!g.flood) drawFinish(ctx, scene);
+    if (!g.flood && !g.boss) drawFinish(ctx, scene);
     drawPlayer(ctx, g.player, g.camera);
     if (!g.flood) {
       // Névoa de poluição: aparece quando o ar fica abaixo de 55%.
@@ -345,7 +405,9 @@ export function createGame(view, input, levelData) {
     }
     drawFloodOverlay(ctx, g, scene);
     if (g.flood) drawFloodHud(ctx, scene.viewW, g);
-    else {
+    else if (g.boss) {
+      drawBossHud(ctx, scene.viewW, g.boss);
+    } else {
       drawProgress(ctx, scene.viewW, g.collected, g.seedGoal);
       drawAirMeter(ctx, scene.viewW, g.air);
       drawTrashCounts(ctx, scene.viewW, g.trashCount);

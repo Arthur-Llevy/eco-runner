@@ -1,9 +1,31 @@
 // Renderizador 2.5D: lê o estado do jogo (`g`, de game.js) e desenha em 3D com Three.js.
 // As regras e colisões continuam 2D; aqui só se traduz posição (x, y) -> (x, y, z).
 import {
-  THREE, U, mat, box, sphere, cyl,
-  makePlayer, makeResident, animatePerson, makeSeed, makeTrash, makeDebris, makeDrain, makeSmog, makeBin, makeVent, updateVent,
-  makeDeadTree, makeGreenTree, makeLamp, makeChimney, makeFlag, bannerSprite, streetSignSprite,
+  THREE,
+  U,
+  mat,
+  box,
+  sphere,
+  cyl,
+  makePlayer,
+  makeResident,
+  animatePerson,
+  makeSeed,
+  makeTrash,
+  makeDebris,
+  makeDrain,
+  makeSmog,
+  makeBin,
+  makeVent,
+  updateVent,
+  makeDeadTree,
+  makeGreenTree,
+  makeLamp,
+  makeChimney,
+  makeFlag,
+  makeTrashMonster,
+  bannerSprite,
+  streetSignSprite,
 } from "./models.js";
 import { ventState } from "../entities/hazard.js";
 import { lerpHex, clamp } from "../engine/math.js";
@@ -14,7 +36,8 @@ import { lerpHex, clamp } from "../engine/math.js";
 //   altura altura da câmera
 //   frente 1/0 liga ou desliga os objetos em primeiro plano
 const params = new URLSearchParams(location.search);
-const num = (k, d) => (params.has(k) && Number.isFinite(+params.get(k)) ? +params.get(k) : d);
+const num = (k, d) =>
+  params.has(k) && Number.isFinite(+params.get(k)) ? +params.get(k) : d;
 const FOV = num("fov", 46);
 const CAM_SIDE = num("lado", -3);
 const CAM_H = num("altura", 5.1);
@@ -37,7 +60,14 @@ export function createScene3D(canvas, wrap, g) {
   const sun = new THREE.DirectionalLight("#e6dcc0", 0.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 18, bottom: -10, near: 1, far: 90 });
+  Object.assign(sun.shadow.camera, {
+    left: -26,
+    right: 26,
+    top: 18,
+    bottom: -10,
+    near: 1,
+    far: 90,
+  });
   sun.shadow.bias = -0.0004;
   scene.add(sun, sun.target);
 
@@ -47,7 +77,12 @@ export function createScene3D(canvas, wrap, g) {
   const hillNear = new THREE.MeshLambertMaterial();
   const sunMat = new THREE.MeshBasicMaterial({ fog: false });
   const bushMat = new THREE.MeshLambertMaterial();
-  const cloudMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.9, fog: false, depthWrite: false });
+  const cloudMat = new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0.9,
+    fog: false,
+    depthWrite: false,
+  });
 
   let root = null;
   let cache = {};
@@ -82,7 +117,10 @@ export function createScene3D(canvas, wrap, g) {
     if (key === skyProgress) return;
     skyProgress = key;
     // Mistura com o tom de tempestade (storm 0..1).
-    const mix = (a, b, i) => new THREE.Color(lerpHex(a, b, progress)).lerp(new THREE.Color(STORM_SKY[i]), storm * 0.85).getStyle();
+    const mix = (a, b, i) =>
+      new THREE.Color(lerpHex(a, b, progress))
+        .lerp(new THREE.Color(STORM_SKY[i]), storm * 0.85)
+        .getStyle();
     const c = document.createElement("canvas");
     c.width = 4;
     c.height = 256;
@@ -117,7 +155,12 @@ export function createScene3D(canvas, wrap, g) {
     for (let i = 0; i < pos.count; i++) {
       if (pos.getY(i) > 0) {
         const x = pos.getX(i);
-        pos.setY(i, base + Math.sin(x * 0.045 + seed) * amp + Math.sin(x * 0.13 + seed * 2) * amp * 0.35);
+        pos.setY(
+          i,
+          base +
+            Math.sin(x * 0.045 + seed) * amp +
+            Math.sin(x * 0.13 + seed * 2) * amp * 0.35,
+        );
       } else pos.setY(i, -8);
     }
     geo.computeVertexNormals();
@@ -133,16 +176,28 @@ export function createScene3D(canvas, wrap, g) {
       const w = d.bw / U;
       const h = (d.bh * 0.58) / U;
       const z = -7 - (i % 3) * 3.2;
-      const b = box(["#879c96", "#91a49c", "#7e928c"][d.tint], [w, h, 2.8], [X(d.x) + w / 2, h / 2, z]);
+      const b = box(
+        ["#879c96", "#91a49c", "#7e928c"][d.tint],
+        [w, h, 2.8],
+        [X(d.x) + w / 2, h / 2, z],
+      );
       parent.add(b);
       const cols = Math.max(1, Math.floor((w - 0.5) / 0.65));
       for (let r = 0; r < Math.floor((h - 0.9) / 0.85); r++) {
         for (let c = 0; c < cols; c++) {
-          wins.push([X(d.x) + 0.3 + (w - 0.6) * ((c + 0.5) / cols), 0.9 + r * 0.85 + 0.3, z + 1.42]);
+          wins.push([
+            X(d.x) + 0.3 + (w - 0.6) * ((c + 0.5) / cols),
+            0.9 + r * 0.85 + 0.3,
+            z + 1.42,
+          ]);
         }
       }
     });
-    const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.4, 0.05), mat("#c6c9a8", { emissive: "#6b6e4f", emissiveIntensity: 0.35 }), wins.length);
+    const inst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.28, 0.4, 0.05),
+      mat("#c6c9a8", { emissive: "#6b6e4f", emissiveIntensity: 0.35 }),
+      wins.length,
+    );
     const m = new THREE.Matrix4();
     wins.forEach((p, i) => inst.setMatrixAt(i, m.makeTranslation(...p)));
     parent.add(inst);
@@ -153,7 +208,13 @@ export function createScene3D(canvas, wrap, g) {
     const z = g.safeZone;
     if (z) {
       const w = z.w / U;
-      root.add(box("#4e9860", [w, 0.2, PLATFORM_DEPTH + 0.2], [X(z.x) + w / 2, Y(z.y) + 0.1, 0]));
+      root.add(
+        box(
+          "#4e9860",
+          [w, 0.2, PLATFORM_DEPTH + 0.2],
+          [X(z.x) + w / 2, Y(z.y) + 0.1, 0],
+        ),
+      );
       const sign = bannerSprite("PONTO ALTO");
       sign.position.set(X(z.x) + w / 2, Y(z.y) + 1.9, 0);
       root.add(sign);
@@ -180,7 +241,12 @@ export function createScene3D(canvas, wrap, g) {
     });
 
     // Água: volume translúcido + superfície com ondas que acompanha a câmera.
-    const waterMat = new THREE.MeshLambertMaterial({ color: "#3880aa", transparent: true, opacity: 0.5, depthWrite: false });
+    const waterMat = new THREE.MeshLambertMaterial({
+      color: "#3880aa",
+      transparent: true,
+      opacity: 0.5,
+      depthWrite: false,
+    });
     dyn.waterBody = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), waterMat);
     dyn.waterBody.scale.set(W + 160, 1, 29);
     dyn.waterBody.position.set(W / 2 - 10, 0, -5.5);
@@ -188,7 +254,15 @@ export function createScene3D(canvas, wrap, g) {
     root.add(dyn.waterBody);
     const sg = new THREE.PlaneGeometry(70, 29, 70, 29);
     sg.rotateX(-Math.PI / 2);
-    dyn.waterSurface = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ color: "#9bd4ee", transparent: true, opacity: 0.8, depthWrite: false }));
+    dyn.waterSurface = new THREE.Mesh(
+      sg,
+      new THREE.MeshLambertMaterial({
+        color: "#9bd4ee",
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+      }),
+    );
     dyn.waterSurface.position.z = -5.5;
     dyn.waterSurface.visible = false;
     root.add(dyn.waterSurface);
@@ -196,9 +270,25 @@ export function createScene3D(canvas, wrap, g) {
     // Chuva: 320 riscos que caem em volta da câmera.
     const N = 320;
     dyn.rain = { n: N, drops: [], geo: new THREE.BufferGeometry() };
-    for (let i = 0; i < N; i++) dyn.rain.drops.push({ x: (Math.random() - 0.5) * 40, y: Math.random() * 16, z: -14 + Math.random() * 24 });
-    dyn.rain.geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 6), 3));
-    dyn.rain.lines = new THREE.LineSegments(dyn.rain.geo, new THREE.LineBasicMaterial({ color: "#d6e8f5", transparent: true, opacity: 0.45, fog: false }));
+    for (let i = 0; i < N; i++)
+      dyn.rain.drops.push({
+        x: (Math.random() - 0.5) * 40,
+        y: Math.random() * 16,
+        z: -14 + Math.random() * 24,
+      });
+    dyn.rain.geo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(N * 6), 3),
+    );
+    dyn.rain.lines = new THREE.LineSegments(
+      dyn.rain.geo,
+      new THREE.LineBasicMaterial({
+        color: "#d6e8f5",
+        transparent: true,
+        opacity: 0.45,
+        fog: false,
+      }),
+    );
     dyn.rain.lines.frustumCulled = false;
     root.add(dyn.rain.lines);
   }
@@ -209,15 +299,50 @@ export function createScene3D(canvas, wrap, g) {
     scene.add(root);
     const L = g.level;
     const W = X(L.width);
-    dyn = { seeds: [], trash: [], hazards: [], cps: [], trees: [], chimneys: [], planted: new Map(), clouds: [], particles: [], drains: [], debris: [], residents: [] };
+    dyn = {
+      seeds: [],
+      trash: [],
+      hazards: [],
+      cps: [],
+      trees: [],
+      chimneys: [],
+      planted: new Map(),
+      clouds: [],
+      particles: [],
+      drains: [],
+      debris: [],
+      residents: [],
+      boss: null,
+      shockwaves: [],
+      bossProjectiles: [],
+    };
 
     // Chão: terra + faixa de grama.
-    root.add(box("#786f5b", [W + 160, 8, 29], [W / 2 - 10, -4, -5.5], { outline: false }));
+    root.add(
+      box("#786f5b", [W + 160, 8, 29], [W / 2 - 10, -4, -5.5], {
+        outline: false,
+      }),
+    );
     // Calçada (pista do jogador, z ≈ -1.8..1.8) com meio-fio e faixas.
-    root.add(box("#b9b393", [W + 160, 0.14, 4.6], [W / 2 - 10, 0.02, 0.0], { outline: false }));
-    root.add(box("#8e8a72", [W + 160, 0.2, 0.2], [W / 2 - 10, 0.04, 2.35], { outline: false }));
-    root.add(box("#8e8a72", [W + 160, 0.2, 0.2], [W / 2 - 10, 0.04, -2.35], { outline: false }));
-    for (let x = -4; x < W + 20; x += 2.4) root.add(box("#9d9879", [1.2, 0.03, 0.12], [x, 0.1, 0.0], { outline: false }));
+    root.add(
+      box("#b9b393", [W + 160, 0.14, 4.6], [W / 2 - 10, 0.02, 0.0], {
+        outline: false,
+      }),
+    );
+    root.add(
+      box("#8e8a72", [W + 160, 0.2, 0.2], [W / 2 - 10, 0.04, 2.35], {
+        outline: false,
+      }),
+    );
+    root.add(
+      box("#8e8a72", [W + 160, 0.2, 0.2], [W / 2 - 10, 0.04, -2.35], {
+        outline: false,
+      }),
+    );
+    for (let x = -4; x < W + 20; x += 2.4)
+      root.add(
+        box("#9d9879", [1.2, 0.03, 0.12], [x, 0.1, 0.0], { outline: false }),
+      );
     const grass = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), grassMat);
     grass.scale.set(W + 160, 0.3, 29);
     grass.position.set(W / 2 - 10, -0.1, -5.5);
@@ -235,18 +360,29 @@ export function createScene3D(canvas, wrap, g) {
     root.add(hills(W + 220, -62, hillFar, 3.5, 1.6, 1.0));
     root.add(hills(W + 200, -40, hillNear, 2.2, 1.4, 3.7));
 
-    const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(3.4, 24, 16), sunMat);
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(3.4, 24, 16),
+      sunMat,
+    );
     root.add(sunMesh);
     dyn.sun = sunMesh;
 
     for (let i = 0; i < 9; i++) {
       const c = new THREE.Group();
-      [[0, 0, 1.5], [1.7, 0.4, 1.9], [3.4, 0, 1.4]].forEach(([x, y, r]) => {
+      [
+        [0, 0, 1.5],
+        [1.7, 0.4, 1.9],
+        [3.4, 0, 1.4],
+      ].forEach(([x, y, r]) => {
         const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), cloudMat);
         s.position.set(x, y, 0);
         c.add(s);
       });
-      c.position.set((i / 9) * (W + 80) - 30, 11 + (i % 3) * 2.2, -48 - (i % 2) * 8);
+      c.position.set(
+        (i / 9) * (W + 80) - 30,
+        11 + (i % 3) * 2.2,
+        -48 - (i % 2) * 8,
+      );
       c.userData.speed = 0.15 + (i % 3) * 0.05;
       root.add(c);
       dyn.clouds.push(c);
@@ -257,17 +393,24 @@ export function createScene3D(canvas, wrap, g) {
     // Primeiro plano: arbustos e postes entre a câmera e o jogador criam paralaxe.
     if (FOREGROUND) {
       let seed = 7;
-      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       for (let x = -6; x < W + 20; x += 4 + rnd() * 5) {
+        if (g.boss && x >= X(g.boss.arenaStart - 200)) continue;
         const s = 0.3 + rnd() * 0.35;
         const b = new THREE.Group();
         b.add(sphere("#6b6f55", s, [0, s * 0.7, 0], {}));
         b.add(sphere("#7d8264", s * 0.7, [s * 0.8, s * 0.5, 0.2], {}));
         b.position.set(x, 0, 6 + rnd() * 2.5);
-        b.traverse((o) => o.isMesh && o.material.side !== THREE.BackSide && (o.material = bushMat));
+        b.traverse(
+          (o) =>
+            o.isMesh &&
+            o.material.side !== THREE.BackSide &&
+            (o.material = bushMat),
+        );
         root.add(b);
       }
       for (let x = 22; x < W + 20; x += 42 + rnd() * 14) {
+        if (g.boss && x >= X(g.boss.arenaStart - 200)) continue;
         const pole = new THREE.Group();
         pole.add(cyl("#4a3f33", 0.09, 9, [0, 4.5, 0]));
         pole.add(box("#4a3f33", [1.6, 0.12, 0.12], [0, 8.2, 0]));
@@ -310,8 +453,20 @@ export function createScene3D(canvas, wrap, g) {
       const h = p.h / U;
       const cx = X(p.x) + w / 2;
       const top = Y(p.y);
-      root.add(box(step ? "#a7a17a" : "#777f75", [w, h, PLATFORM_DEPTH], [cx, top - h / 2, 0]));
-      root.add(box(step ? "#d0c58d" : "#c3b887", [w + 0.04, 0.16, PLATFORM_DEPTH + 0.04], [cx, top - 0.06, 0]));
+      root.add(
+        box(
+          step ? "#a7a17a" : "#777f75",
+          [w, h, PLATFORM_DEPTH],
+          [cx, top - h / 2, 0],
+        ),
+      );
+      root.add(
+        box(
+          step ? "#d0c58d" : "#c3b887",
+          [w + 0.04, 0.16, PLATFORM_DEPTH + 0.04],
+          [cx, top - 0.06, 0],
+        ),
+      );
     }
 
     for (const cp of g.checkpoints) {
@@ -322,8 +477,12 @@ export function createScene3D(canvas, wrap, g) {
     }
     dyn.finish = makeFlag(3.1, 1.6);
     dyn.finish.position.set(X(L.width - L.finishOffset), 0, 0);
-    const finishPad = box("#4e9860", [2.5, 0.12, 1.6], [X(L.width - L.finishOffset) + 0.7, 0.06, 0]);
-    dyn.finish.visible = finishPad.visible = !g.flood;
+    const finishPad = box(
+      "#4e9860",
+      [2.5, 0.12, 1.6],
+      [X(L.width - L.finishOffset) + 0.7, 0.06, 0],
+    );
+    dyn.finish.visible = finishPad.visible = !g.flood && !g.boss;
     root.add(dyn.finish, finishPad);
 
     if (g.flood) buildFlood(W);
@@ -356,27 +515,47 @@ export function createScene3D(canvas, wrap, g) {
     dyn.player = makePlayer();
     root.add(dyn.player.root);
 
+    if (g.boss) {
+      dyn.boss = makeTrashMonster();
+      root.add(dyn.boss);
+    }
+
     for (let i = 0; i < 80; i++) {
-      const p = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshBasicMaterial());
+      const p = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 6, 4),
+        new THREE.MeshBasicMaterial(),
+      );
       p.visible = false;
       root.add(p);
       dyn.particles.push(p);
     }
 
-    cache = { seeds: g.seeds, decor: g.decor, platforms: g.platforms, level: g.level };
+    cache = {
+      seeds: g.seeds,
+      decor: g.decor,
+      platforms: g.platforms,
+      level: g.level,
+    };
     skyProgress = "";
   }
 
   // ------------------------------------------------------------ quadro
   function render() {
-    if (cache.seeds !== g.seeds || cache.decor !== g.decor || cache.level !== g.level) build();
+    if (
+      cache.seeds !== g.seeds ||
+      cache.decor !== g.decor ||
+      cache.level !== g.level
+    )
+      build();
     const now = performance.now() / 1000;
     const dt = Math.min(Math.max(now - lastNow, 0.001), 0.05);
     lastNow = now;
     const L = g.level;
     const progress = g.seedGoal ? clamp(g.collected / g.seedGoal, 0, 1) : 0;
     const f = g.flood;
-    const storm = f ? Math.round((0.45 + 0.55 * (f.h / f.cfg.maxHeight)) * 8) / 8 : 0;
+    const storm = f
+      ? Math.round((0.45 + 0.55 * (f.h / f.cfg.maxHeight)) * 8) / 8
+      : 0;
     setSky(Math.round(progress * 13) / 13, storm);
 
     // Jogador.
@@ -384,7 +563,95 @@ export function createScene3D(canvas, wrap, g) {
     const pl = dyn.player;
     pl.root.position.set(X(p.x + p.w / 2), Y(p.y + p.h), 0);
     pl.root.visible = !(p.inv > 0 && Math.floor(now * 11) % 2 === 0);
-    animatePerson(pl, { onGround: p.onGround, vx: p.vx, vy: p.vy, walk: p.walk, face: p.face, now, dt });
+    animatePerson(pl, {
+      onGround: p.onGround,
+      vx: p.vx,
+      vy: p.vy,
+      walk: p.walk,
+      face: p.face,
+      now,
+      dt,
+    });
+
+    if (g.boss && dyn.boss) {
+      const b = g.boss;
+      const bossCenter = b.x + b.w / 2;
+      const playerCenter = p.x + p.w / 2;
+      const direction = playerCenter < bossCenter ? -1 : 1;
+      const targetFacing = direction * 0.72;
+      dyn.boss.position.set(X(bossCenter), 0, 0);
+      dyn.boss.rotation.y +=
+        (targetFacing - dyn.boss.rotation.y) * Math.min(1, dt * 3);
+      const walking = Math.abs(b.vx) > 0;
+      const stride = walking ? Math.sin(now * 5.2) : Math.sin(now * 1.3) * 0.04;
+      dyn.boss.userData.torso.position.y =
+        2.85 + (walking ? Math.abs(stride) * 0.13 : Math.sin(now * 2) * 0.025);
+      dyn.boss.userData.torso.rotation.z = walking ? direction * -0.055 : 0;
+      dyn.boss.userData.legs.forEach((leg, i) => {
+        leg.rotation.z = walking ? stride * (i === 0 ? 0.42 : -0.42) : 0;
+      });
+      dyn.boss.userData.arms.forEach((arm, i) => {
+        const side = i === 0 ? -1 : 1;
+        const swinging = walking
+          ? stride * -side * 0.13
+          : Math.sin(now * 1.8 + i) * 0.025;
+        let raised = 0;
+        if (b.attack?.kind === "stomp" && side === b.stompSide) {
+          const progress = 1 - b.attack.time / 0.55;
+          const swing = progress < 0.7 ? progress / 0.7 : (1 - progress) / 0.3;
+          raised = -side * Math.max(0, swing) * 1.05;
+        }
+        arm.rotation.z = swinging + raised;
+      });
+      dyn.boss.userData.head.rotation.z = Math.sin(now * 1.8) * 0.025;
+      if (b.stun > 0) dyn.boss.rotation.z = Math.sin(now * 32) * 0.025;
+      else dyn.boss.rotation.z *= 0.85;
+
+      while (dyn.bossProjectiles.length < b.projectiles.length) {
+        const projectile = sphere("#d9534f", 0.22, [0, 0, 0], {
+          emissive: "#ff8a65",
+          emissiveIntensity: 0.5,
+        });
+        root.add(projectile);
+        dyn.bossProjectiles.push(projectile);
+      }
+      const colors = {
+        paper: "#3b82c4",
+        plastic: "#d9534f",
+        metal: "#e8b923",
+        glass: "#3fa86b",
+      };
+      dyn.bossProjectiles.forEach((projectile, i) => {
+        const data = b.projectiles[i];
+        projectile.visible = Boolean(data);
+        if (data) {
+          projectile.position.set(X(data.x), Y(data.y), 1);
+          projectile.material.color.set(colors[data.type] ?? "#d9534f");
+        }
+      });
+
+      while (dyn.shockwaves.length < b.shockwaves.length) {
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.55, 0.12, 8, 20),
+          new THREE.MeshToonMaterial({
+            color: "#d6c18a",
+            transparent: true,
+            opacity: 0.85,
+          }),
+        );
+        ring.rotation.x = Math.PI / 2;
+        root.add(ring);
+        dyn.shockwaves.push(ring);
+      }
+      dyn.shockwaves.forEach((ring, i) => {
+        const w = b.shockwaves[i];
+        ring.visible = Boolean(w);
+        if (w) {
+          ring.position.set(X(w.x), 0.18, 0);
+          ring.scale.setScalar(1 + (1.2 - w.life) * 1.8);
+        }
+      });
+    }
 
     // Sementes e lixo reciclável.
     for (const m of dyn.seeds) {
@@ -392,6 +659,13 @@ export function createScene3D(canvas, wrap, g) {
       m.visible = !s.got;
       m.position.set(X(s.x), Y(s.y) + Math.sin(now * 3 + s.t) * 0.14, 0);
       m.rotation.y = now * 1.8 + s.t;
+    }
+    while (dyn.trash.length < g.trash.length) {
+      const t = g.trash[dyn.trash.length];
+      const m = makeTrash(t.type);
+      m.userData.t = t;
+      root.add(m);
+      dyn.trash.push(m);
     }
     for (const m of dyn.trash) {
       const t = m.userData.t;
@@ -413,7 +687,11 @@ export function createScene3D(canvas, wrap, g) {
           const d = pf.userData;
           const k = 1 + Math.sin(now * 3.1 + d.phase) * 0.08;
           pf.scale.setScalar(d.r * k);
-          pf.position.set(d.x + Math.sin(now * 2.2 + d.phase) * 0.12, d.y + Math.sin(now * 3 + d.phase) * 0.06, 0);
+          pf.position.set(
+            d.x + Math.sin(now * 2.2 + d.phase) * 0.12,
+            d.y + Math.sin(now * 3 + d.phase) * 0.06,
+            0,
+          );
         }
       }
     }
@@ -423,7 +701,8 @@ export function createScene3D(canvas, wrap, g) {
       for (const m of dyn.drains) {
         const d = m.userData.d;
         m.userData.clog.visible = d.clogged;
-        m.userData.clog.userData.warn.position.y = 1.5 + Math.sin(now * 7) * 0.07;
+        m.userData.clog.userData.warn.position.y =
+          1.5 + Math.sin(now * 7) * 0.07;
       }
       for (const m of dyn.debris) m.visible = !m.userData.d.got;
       g.residents.forEach((r, i) => {
@@ -454,7 +733,11 @@ export function createScene3D(canvas, wrap, g) {
       const sp = dyn.waterSurface.geometry.attributes.position;
       for (let i = 0; i < sp.count; i++) {
         const wx = sp.getX(i) + camX;
-        sp.setY(i, Math.sin(wx * 0.8 + now * 2.4) * 0.07 + Math.sin(sp.getZ(i) * 0.7 + now * 1.7) * 0.05);
+        sp.setY(
+          i,
+          Math.sin(wx * 0.8 + now * 2.4) * 0.07 +
+            Math.sin(sp.getZ(i) * 0.7 + now * 1.7) * 0.05,
+        );
       }
       sp.needsUpdate = true;
       const rp = dyn.rain.geo.attributes.position;
@@ -469,8 +752,11 @@ export function createScene3D(canvas, wrap, g) {
     }
 
     // Bandeiras.
-    for (const { cp, flag } of dyn.cps) flag.userData.cloth.material = mat(cp.reached ? "#8bbf50" : "#9aa59c");
-    dyn.finish.userData.cloth.material = mat(g.collected >= g.seedGoal ? "#4d9b63" : "#9aa89e");
+    for (const { cp, flag } of dyn.cps)
+      flag.userData.cloth.material = mat(cp.reached ? "#8bbf50" : "#9aa59c");
+    dyn.finish.userData.cloth.material = mat(
+      g.collected >= g.seedGoal ? "#4d9b63" : "#9aa89e",
+    );
 
     // Restauração: árvores secas viram verdes, fumaça das chaminés some.
     const restored = Math.floor(g.deadTrees * progress);
@@ -526,7 +812,11 @@ export function createScene3D(canvas, wrap, g) {
     const maxX = Math.max(X(L.width) / 2, X(L.width) - 11);
     camX += (clamp(px + 2.6, minX, maxX) - camX) * 0.12;
     const shake = g.shake > 0 ? g.shake * 0.8 : 0;
-    camera.position.set(camX + CAM_SIDE + (Math.random() - 0.5) * shake, CAM_H + (Math.random() - 0.5) * shake, camDist);
+    camera.position.set(
+      camX + CAM_SIDE + (Math.random() - 0.5) * shake,
+      CAM_H + (Math.random() - 0.5) * shake,
+      camDist,
+    );
     camera.lookAt(window.__lookX ?? camX, window.__lookY ?? 4.0, 0);
     dyn.sun.position.set(camX + 11, 12, -75);
 

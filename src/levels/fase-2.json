@@ -1,6 +1,7 @@
 {
   "id": "fase-2",
   "name": "Avenida Norte",
+  "next": "fase-3",
   "place": "AVENIDA NORTE",
   "intro": "Choveu forte no Recife e a Defesa Civil emitiu alerta. A Avenida Norte alaga toda vez que chove: tire o lixo dos bueiros, leve os moradores até o ponto alto e não deixe a água vencer.",
   "outro": "A Avenida Norte não virou rio dessa vez! Bueiro limpo, alerta levado a sério e vizinho ajudando vizinho: é assim que uma cidade fica mais resiliente a desastres (ODS 11.5).",

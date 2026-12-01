@@ -18,7 +18,12 @@ const G = {
 
 // Gradiente do sombreamento toon: 4 faixas de luz.
 const toonGradient = (() => {
-  const t = new THREE.DataTexture(new Uint8Array([105, 165, 215, 255]), 4, 1, THREE.RedFormat);
+  const t = new THREE.DataTexture(
+    new Uint8Array([105, 165, 215, 255]),
+    4,
+    1,
+    THREE.RedFormat,
+  );
   t.minFilter = t.magFilter = THREE.NearestFilter;
   t.generateMipmaps = false;
   t.needsUpdate = true;
@@ -26,17 +31,30 @@ const toonGradient = (() => {
 })();
 
 const OUTLINE = 0.035; // espessura do contorno em unidades 3D
-const outlineMat = new THREE.MeshBasicMaterial({ color: "#1d2b26", side: THREE.BackSide });
+const outlineMat = new THREE.MeshBasicMaterial({
+  color: "#1d2b26",
+  side: THREE.BackSide,
+});
 
 const mats = new Map();
 // Material toon compartilhado por cor/opções.
 export function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts);
-  if (!mats.has(key)) mats.set(key, new THREE.MeshToonMaterial({ color, gradientMap: toonGradient, ...opts }));
+  if (!mats.has(key))
+    mats.set(
+      key,
+      new THREE.MeshToonMaterial({ color, gradientMap: toonGradient, ...opts }),
+    );
   return mats.get(key);
 }
 const ghost = (color, opacity, extra = {}) =>
-  new THREE.MeshLambertMaterial({ color, transparent: true, opacity, depthWrite: false, ...extra });
+  new THREE.MeshLambertMaterial({
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    ...extra,
+  });
 
 // `opts.outline`: false remove o contorno; número muda a espessura.
 function solid(geo, color, scale, pos, opts = {}) {
@@ -61,11 +79,16 @@ function glass(geo, material, scale, pos) {
   return m;
 }
 
-export const box = (color, size, pos, opts) => solid(G.box, color, size, pos, opts);
-export const sphere = (color, r, pos, opts) => solid(G.sphere, color, Array.isArray(r) ? r : [r, r, r], pos, opts);
-export const cyl = (color, r, h, pos, opts) => solid(G.cyl, color, [r, h, r], pos, opts);
-export const cone = (color, r, h, pos, opts) => solid(G.cone, color, [r, h, r], pos, opts);
-const ghostSphere = (color, opacity, r, pos) => glass(G.sphere, ghost(color, opacity), [r, r, r], pos);
+export const box = (color, size, pos, opts) =>
+  solid(G.box, color, size, pos, opts);
+export const sphere = (color, r, pos, opts) =>
+  solid(G.sphere, color, Array.isArray(r) ? r : [r, r, r], pos, opts);
+export const cyl = (color, r, h, pos, opts) =>
+  solid(G.cyl, color, [r, h, r], pos, opts);
+export const cone = (color, r, h, pos, opts) =>
+  solid(G.cone, color, [r, h, r], pos, opts);
+const ghostSphere = (color, opacity, r, pos) =>
+  glass(G.sphere, ghost(color, opacity), [r, r, r], pos);
 
 // ---------------------------------------------------------------- sprites
 const textures = new Map();
@@ -86,7 +109,15 @@ function glowTexture() {
 }
 export function glowSprite(color, size, opacity = 0.7) {
   const s = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
+    new THREE.SpriteMaterial({
+      map: glowTexture(),
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    }),
   );
   s.scale.set(size, size, 1);
   return s;
@@ -109,7 +140,14 @@ export function labelSprite(text, color = "#d9534f", size = 0.9) {
     x.fillText(text, 32, 34);
     textures.set(key, new THREE.CanvasTexture(c));
   }
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures.get(key), transparent: true, depthWrite: false, fog: false }));
+  const s = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: textures.get(key),
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
   s.scale.set(size, size, 1);
   return s;
 }
@@ -145,7 +183,13 @@ export function streetSignSprite(text, h = 0.75) {
   return s;
 }
 
-export function bannerSprite(text, bg = "#2f6b47", fg = "#ffffff", w = 3.2, h = 0.8) {
+export function bannerSprite(
+  text,
+  bg = "#2f6b47",
+  fg = "#ffffff",
+  w = 3.2,
+  h = 0.8,
+) {
   const key = `banner|${text}|${bg}|${fg}`;
   if (!textures.has(key)) {
     const c = document.createElement("canvas");
@@ -166,7 +210,14 @@ export function bannerSprite(text, bg = "#2f6b47", fg = "#ffffff", w = 3.2, h = 
     x.fillText(text, 128, 34);
     textures.set(key, new THREE.CanvasTexture(c));
   }
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures.get(key), transparent: true, depthWrite: false, fog: false }));
+  const s = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: textures.get(key),
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
   s.scale.set(w, h, 1);
   return s;
 }
@@ -197,7 +248,9 @@ function buildPerson({
     pivot.position.set(0, 0.44, z);
     pivot.add(cyl(pants, 0.11, 0.36, [0, -0.19, 0]));
     pivot.add(sphere("#f4efe0", [0.2, 0.1, 0.13], [0.06, -0.38, 0]));
-    pivot.add(box("#d65a4a", [0.34, 0.035, 0.22], [0.05, -0.45, 0], { outline: 0.02 }));
+    pivot.add(
+      box("#d65a4a", [0.34, 0.035, 0.22], [0.05, -0.45, 0], { outline: 0.02 }),
+    );
     torso.add(pivot);
     return pivot;
   };
@@ -207,8 +260,12 @@ function buildPerson({
   // Tronco (moletom).
   torso.add(sphere(hoodie, [0.33, 0.3, 0.27], [0, 0.7, 0]));
   torso.add(cyl(hoodie, 0.3, 0.2, [0, 0.54, 0], { outline: 0.03 }));
-  torso.add(sphere(hoodieDark, [0.17, 0.13, 0.2], [-0.15, 0.95, 0], { outline: 0.02 }));
-  torso.add(box(hoodieDark, [0.04, 0.12, 0.2], [0.27, 0.58, 0], { outline: 0.015 }));
+  torso.add(
+    sphere(hoodieDark, [0.17, 0.13, 0.2], [-0.15, 0.95, 0], { outline: 0.02 }),
+  );
+  torso.add(
+    box(hoodieDark, [0.04, 0.12, 0.2], [0.27, 0.58, 0], { outline: 0.015 }),
+  );
 
   // Braços e mãos.
   const arm = (z) => {
@@ -225,7 +282,10 @@ function buildPerson({
   // Cachecol.
   let scarfTail = null;
   if (scarf) {
-    const ring = new THREE.Mesh(G.ring, mat("#d5f06d", { emissive: "#8aa020", emissiveIntensity: 0.45 }));
+    const ring = new THREE.Mesh(
+      G.ring,
+      mat("#d5f06d", { emissive: "#8aa020", emissiveIntensity: 0.45 }),
+    );
     ring.scale.set(0.27, 0.27, 0.32);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.93;
@@ -233,15 +293,25 @@ function buildPerson({
     torso.add(ring);
     scarfTail = new THREE.Group();
     scarfTail.position.set(-0.2, 0.93, 0.12);
-    scarfTail.add(box("#d5f06d", [0.42, 0.11, 0.09], [-0.2, 0, 0], { emissive: "#8aa020", emissiveIntensity: 0.45, outline: 0.02 }));
+    scarfTail.add(
+      box("#d5f06d", [0.42, 0.11, 0.09], [-0.2, 0, 0], {
+        emissive: "#8aa020",
+        emissiveIntensity: 0.45,
+        outline: 0.02,
+      }),
+    );
     torso.add(scarfTail);
   }
 
   // Mochila com garrafinha.
   if (backpack) {
     torso.add(box("#e0983f", [0.22, 0.42, 0.4], [-0.4, 0.66, 0]));
-    torso.add(box("#b86f27", [0.25, 0.12, 0.42], [-0.4, 0.84, 0], { outline: 0.025 }));
-    torso.add(cyl("#4aa8d8", 0.06, 0.24, [-0.42, 0.55, 0.25], { outline: 0.025 }));
+    torso.add(
+      box("#b86f27", [0.25, 0.12, 0.42], [-0.4, 0.84, 0], { outline: 0.025 }),
+    );
+    torso.add(
+      cyl("#4aa8d8", 0.06, 0.24, [-0.42, 0.55, 0.25], { outline: 0.025 }),
+    );
   }
 
   // Cabeça: cabelo, rosto e folhinha.
@@ -256,10 +326,21 @@ function buildPerson({
 
   const eyes = [];
   for (const z of [0.13, -0.13]) {
-    const white = sphere("#ffffff", [0.035, 0.078, 0.066], [0.33, 0.02, z], { outline: false });
-    const pupil = sphere("#1f2a26", [0.028, 0.056, 0.042], [0.36, 0.02, z * 1.02], { outline: false });
-    const shine = sphere("#ffffff", 0.014, [0.382, 0.05, z * 0.92], { outline: false });
-    const brow = box(hair, [0.02, 0.026, 0.075], [0.345, 0.125, z], { outline: false });
+    const white = sphere("#ffffff", [0.035, 0.078, 0.066], [0.33, 0.02, z], {
+      outline: false,
+    });
+    const pupil = sphere(
+      "#1f2a26",
+      [0.028, 0.056, 0.042],
+      [0.36, 0.02, z * 1.02],
+      { outline: false },
+    );
+    const shine = sphere("#ffffff", 0.014, [0.382, 0.05, z * 0.92], {
+      outline: false,
+    });
+    const brow = box(hair, [0.02, 0.026, 0.075], [0.345, 0.125, z], {
+      outline: false,
+    });
     head.add(white, pupil, shine, brow);
     for (const e of [white, pupil, shine]) {
       e.userData.baseY = e.scale.y;
@@ -271,25 +352,50 @@ function buildPerson({
   mouth.rotation.set(0, Math.PI / 2, Math.PI);
   mouth.position.set(0.345, -0.09, 0);
   head.add(mouth);
-  head.add(sphere("#f29a9a", [0.02, 0.04, 0.055], [0.33, -0.05, 0.22], { outline: false }));
-  head.add(sphere("#f29a9a", [0.02, 0.04, 0.055], [0.33, -0.05, -0.22], { outline: false }));
+  head.add(
+    sphere("#f29a9a", [0.02, 0.04, 0.055], [0.33, -0.05, 0.22], {
+      outline: false,
+    }),
+  );
+  head.add(
+    sphere("#f29a9a", [0.02, 0.04, 0.055], [0.33, -0.05, -0.22], {
+      outline: false,
+    }),
+  );
   head.add(sphere("#e3ac80", 0.03, [0.375, -0.03, 0], { outline: false }));
 
   let sproutGroup = null;
   if (sprout) {
     sproutGroup = new THREE.Group();
     sproutGroup.position.set(0, 0.38, 0);
-    sproutGroup.add(cyl("#4d965a", 0.018, 0.16, [0, 0.08, 0], { outline: 0.015 }));
-    const l1 = sphere("#8fc65a", [0.13, 0.04, 0.075], [0.1, 0.19, 0], { outline: 0.02 });
+    sproutGroup.add(
+      cyl("#4d965a", 0.018, 0.16, [0, 0.08, 0], { outline: 0.015 }),
+    );
+    const l1 = sphere("#8fc65a", [0.13, 0.04, 0.075], [0.1, 0.19, 0], {
+      outline: 0.02,
+    });
     l1.rotation.z = -0.4;
-    const l2 = sphere("#a6d96a", [0.11, 0.04, 0.065], [-0.09, 0.16, 0], { outline: 0.02 });
+    const l2 = sphere("#a6d96a", [0.11, 0.04, 0.065], [-0.09, 0.16, 0], {
+      outline: 0.02,
+    });
     l2.rotation.z = 0.45;
     sproutGroup.add(l1, l2);
     head.add(sproutGroup);
   }
 
   return {
-    root, face, lean, torso, head, legL, legR, armL, armR, scarfTail, sproutGroup, eyes,
+    root,
+    face,
+    lean,
+    torso,
+    head,
+    legL,
+    legR,
+    armL,
+    armR,
+    scarfTail,
+    sproutGroup,
+    eyes,
     state: { prevGround: true, squash: 0, blinkAt: 2, blinkUntil: 0 },
   };
 }
@@ -301,10 +407,32 @@ export function makePlayer() {
 }
 
 const RESIDENT_LOOKS = [
-  { hoodie: "#d9774a", hoodieDark: "#b45a32", pants: "#3a4d5a", hair: "#4a3b34" },
-  { hoodie: "#6a8fd0", hoodieDark: "#4a6fb0", pants: "#3a3f58", hair: "#2a2523", skin: "#d9a577" },
-  { hoodie: "#c46aa0", hoodieDark: "#a44c82", pants: "#3a4d5a", hair: "#6b4a2b" },
-  { hoodie: "#e0b93a", hoodieDark: "#b8921d", pants: "#2f4a4a", hair: "#2a2523", skin: "#a8734a" },
+  {
+    hoodie: "#d9774a",
+    hoodieDark: "#b45a32",
+    pants: "#3a4d5a",
+    hair: "#4a3b34",
+  },
+  {
+    hoodie: "#6a8fd0",
+    hoodieDark: "#4a6fb0",
+    pants: "#3a3f58",
+    hair: "#2a2523",
+    skin: "#d9a577",
+  },
+  {
+    hoodie: "#c46aa0",
+    hoodieDark: "#a44c82",
+    pants: "#3a4d5a",
+    hair: "#6b4a2b",
+  },
+  {
+    hoodie: "#e0b93a",
+    hoodieDark: "#b8921d",
+    pants: "#2f4a4a",
+    hair: "#2a2523",
+    skin: "#a8734a",
+  },
 ];
 export function makeResident(i = 0) {
   const p = buildPerson(RESIDENT_LOOKS[i % RESIDENT_LOOKS.length]);
@@ -317,7 +445,10 @@ export function makeResident(i = 0) {
 }
 
 // Anima a pessoa a partir do estado do jogo e do tempo.
-export function animatePerson(m, { onGround, vx, vy, walk = 0, face, waving = false, now, dt }) {
+export function animatePerson(
+  m,
+  { onGround, vx, vy, walk = 0, face, waving = false, now, dt },
+) {
   const s = m.state;
   const moving = onGround && Math.abs(vx) > 0;
 
@@ -331,7 +462,14 @@ export function animatePerson(m, { onGround, vx, vy, walk = 0, face, waving = fa
   s.prevGround = onGround;
   s.squash = Math.max(0, s.squash - dt * 5);
 
-  let legL = 0, legR = 0, armL = 0, armR = 0, lean = 0, bob = 0, sx = 1, sy = 1;
+  let legL = 0,
+    legR = 0,
+    armL = 0,
+    armR = 0,
+    lean = 0,
+    bob = 0,
+    sx = 1,
+    sy = 1;
   if (moving) {
     const w = Math.sin(walk);
     legL = w * 0.95;
@@ -378,9 +516,11 @@ export function animatePerson(m, { onGround, vx, vy, walk = 0, face, waving = fa
 
   if (m.scarfTail) {
     const flutter = Math.sin(now * (moving ? 14 : 4)) * (moving ? 0.35 : 0.1);
-    m.scarfTail.rotation.z = (moving ? 0.35 : 0) + (!onGround ? 0.5 : 0) + flutter;
+    m.scarfTail.rotation.z =
+      (moving ? 0.35 : 0) + (!onGround ? 0.5 : 0) + flutter;
   }
-  if (m.sproutGroup) m.sproutGroup.rotation.z = Math.sin(now * 3) * 0.12 + (moving ? -0.2 : 0);
+  if (m.sproutGroup)
+    m.sproutGroup.rotation.z = Math.sin(now * 3) * 0.12 + (moving ? -0.2 : 0);
 
   // Piscar de olhos.
   if (now > s.blinkAt) {
@@ -394,15 +534,27 @@ export function animatePerson(m, { onGround, vx, vy, walk = 0, face, waving = fa
 // ---------------------------------------------------------------- coletáveis
 export function makeSeed() {
   const g = new THREE.Group();
-  const shell = sphere("#c8ef65", [0.17, 0.28, 0.17], [0, 0, 0], { emissive: "#6a9a20", emissiveIntensity: 0.6 });
+  const shell = sphere("#c8ef65", [0.17, 0.28, 0.17], [0, 0, 0], {
+    emissive: "#6a9a20",
+    emissiveIntensity: 0.6,
+  });
   shell.rotation.z = -0.45;
-  const core = sphere("#6aab4e", [0.06, 0.2, 0.06], [0.03, 0, 0.12], { emissive: "#2f6b20", emissiveIntensity: 0.4, outline: 0.015 });
+  const core = sphere("#6aab4e", [0.06, 0.2, 0.06], [0.03, 0, 0.12], {
+    emissive: "#2f6b20",
+    emissiveIntensity: 0.4,
+    outline: 0.015,
+  });
   core.rotation.z = -0.45;
   g.add(shell, core, glowSprite("#d8ff7a", 1.3, 0.55));
   return g;
 }
 
-const TRASH_COLORS = { paper: "#3b82c4", plastic: "#d9534f", metal: "#e8b923", glass: "#3fa86b" };
+const TRASH_COLORS = {
+  paper: "#3b82c4",
+  plastic: "#d9534f",
+  metal: "#e8b923",
+  glass: "#3fa86b",
+};
 export function makeTrash(type) {
   const c = TRASH_COLORS[type];
   const g = new THREE.Group();
@@ -474,11 +626,25 @@ export function makeVent() {
   const g = new THREE.Group();
   g.add(cyl("#3c4744", 0.45, 0.3, [0, 0.15, 0]));
   g.add(cyl("#232a28", 0.36, 0.08, [0, 0.32, 0], { outline: 0.02 }));
-  const outer = glass(G.cyl, ghost("#64748b", 0.42), [0.62, 1, 0.62], [0, 0, 0]);
+  const outer = glass(
+    G.cyl,
+    ghost("#64748b", 0.42),
+    [0.62, 1, 0.62],
+    [0, 0, 0],
+  );
   const mid = glass(G.cyl, ghost("#475569", 0.6), [0.42, 1, 0.42], [0, 0, 0]);
-  const heat = glass(G.cyl, ghost("#f97316", 0.75, { emissive: "#ef4444", emissiveIntensity: 0.9 }), [0.22, 1, 0.22], [0, 0, 0]);
+  const heat = glass(
+    G.cyl,
+    ghost("#f97316", 0.75, { emissive: "#ef4444", emissiveIntensity: 0.9 }),
+    [0.22, 1, 0.22],
+    [0, 0, 0],
+  );
   const cap = ghostSphere("#6e7e91", 0.75, 0.55, [0, 0, 0]);
-  const spark = sphere("#f97316", 0.16, [0, 0.45, 0], { emissive: "#fde047", emissiveIntensity: 1, outline: false });
+  const spark = sphere("#f97316", 0.16, [0, 0.45, 0], {
+    emissive: "#fde047",
+    emissiveIntensity: 1,
+    outline: false,
+  });
   g.add(outer, mid, heat, cap, spark);
   g.userData = { outer, mid, heat, cap, spark };
   return g;
@@ -508,9 +674,16 @@ export function updateVent(vent, state, now) {
 export function makeDrain() {
   const g = new THREE.Group();
   g.add(box("#3d4a44", [1.4, 0.1, 0.9], [0, 0.1, 0], { outline: 0.025 }));
-  for (let i = -3; i <= 3; i++) g.add(box("#1f2a26", [0.1, 0.04, 0.7], [i * 0.19, 0.16, 0], { outline: false }));
+  for (let i = -3; i <= 3; i++)
+    g.add(
+      box("#1f2a26", [0.1, 0.04, 0.7], [i * 0.19, 0.16, 0], { outline: false }),
+    );
   const clog = new THREE.Group();
-  [["#8c4f4a", -0.4, 0.3], ["#b5894a", 0.0, 0.36], ["#5b6d8a", 0.4, 0.27]].forEach(([c, x, r]) => clog.add(sphere(c, r, [x, 0.2 + r * 0.5, 0])));
+  [
+    ["#8c4f4a", -0.4, 0.3],
+    ["#b5894a", 0.0, 0.36],
+    ["#5b6d8a", 0.4, 0.27],
+  ].forEach(([c, x, r]) => clog.add(sphere(c, r, [x, 0.2 + r * 0.5, 0])));
   const warn = labelSprite("!", "#d9534f", 1.0);
   warn.position.set(0, 1.5, 0);
   clog.add(warn);
@@ -545,7 +718,12 @@ export function makeLamp() {
   const g = new THREE.Group();
   g.add(cyl("#596f68", 0.06, 2.6, [0, 1.3, 0]));
   g.add(box("#596f68", [0.65, 0.12, 0.12], [0.2, 2.6, 0]));
-  g.add(sphere("#f3d98a", 0.16, [0.42, 2.5, 0], { emissive: "#f3d98a", emissiveIntensity: 0.9 }));
+  g.add(
+    sphere("#f3d98a", 0.16, [0.42, 2.5, 0], {
+      emissive: "#f3d98a",
+      emissiveIntensity: 0.9,
+    }),
+  );
   const glow = glowSprite("#ffe9a0", 1.2, 0.45);
   glow.position.set(0.42, 2.5, 0);
   g.add(glow);
@@ -558,7 +736,11 @@ export function makeChimney() {
   g.add(box("#657973", [0.9, 0.22, 0.9], [0, 5.6, 0]));
   const puffs = [];
   for (let i = 0; i < 3; i++) {
-    const p = ghostSphere("#b3bdb4", 0.32, 0.45 + i * 0.12, [0, 6.2 + i * 0.7, 0]);
+    const p = ghostSphere("#b3bdb4", 0.32, 0.45 + i * 0.12, [
+      0,
+      6.2 + i * 0.7,
+      0,
+    ]);
     puffs.push(p);
     g.add(p);
   }
@@ -569,8 +751,93 @@ export function makeChimney() {
 export function makeFlag(poleH = 1.75, w = 0.95) {
   const g = new THREE.Group();
   g.add(cyl("#f6f0d9", 0.05, poleH, [0, poleH / 2, 0], { outline: 0.02 }));
-  const cloth = box("#9aa59c", [w, w * 0.5, 0.05], [w / 2 + 0.05, poleH - w * 0.3, 0], { outline: 0.02 });
+  const cloth = box(
+    "#9aa59c",
+    [w, w * 0.5, 0.05],
+    [w / 2 + 0.05, poleH - w * 0.3, 0],
+    { outline: 0.02 },
+  );
   g.add(cloth);
   g.userData.cloth = cloth;
+  return g;
+}
+
+export function makeTrashMonster() {
+  const g = new THREE.Group();
+  g.scale.setScalar(0.82);
+
+  const torso = new THREE.Group();
+  torso.position.y = 2.85;
+  g.add(torso);
+  torso.add(box("#666960", [2.75, 2.15, 1.75], [0, 0, 0]));
+  torso.add(box("#77796f", [2.35, 1.25, 1.85], [0, 0.55, 0.04]));
+  torso.add(box("#51554d", [1.65, 0.72, 0.18], [0, -0.3, 0.93]));
+  torso.add(box("#8c5946", [0.12, 0.42, 0.1], [0.22, -0.7, 1.0]));
+  torso.add(box("#8c5946", [0.1, 0.32, 0.1], [-0.24, -0.02, 1.0]));
+
+  const legs = [];
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(side * 0.72, 2.55, 0);
+    leg.add(
+      box(side < 0 ? "#77796f" : "#686b62", [0.92, 1.2, 1.05], [0, -0.56, 0]),
+    );
+    leg.add(sphere("#85877b", [0.57, 0.48, 0.62], [0, -1.12, 0.02]));
+    leg.add(box("#5c6058", [0.9, 1.05, 0.95], [0, -1.72, 0.02]));
+    leg.add(box("#494d46", [1.05, 0.42, 1.2], [0.08, -2.35, 0.15]));
+    g.add(leg);
+    legs.push(leg);
+  }
+
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 1.48, 4.0, 0);
+    arm.add(sphere("#85877b", [0.86, 0.82, 0.9], [0, 0, 0]));
+    arm.add(
+      box(
+        side < 0 ? "#77796f" : "#686b62",
+        [0.92, 1.35, 1.05],
+        [side * 0.08, -0.92, 0],
+      ),
+    );
+    arm.add(sphere("#77796f", [0.58, 0.52, 0.62], [side * 0.08, -1.62, 0]));
+    arm.add(box("#686b62", [0.82, 1.1, 0.95], [side * 0.12, -2.18, 0]));
+    arm.add(box("#85877b", [0.95, 0.68, 0.95], [side * 0.12, -2.92, 0.08]));
+    g.add(arm);
+    arms.push(arm);
+  }
+
+  const head = new THREE.Group();
+  head.position.set(0, 4.95, 0);
+  head.add(box("#77796f", [1.72, 1.42, 1.45], [0, 0, 0]));
+  head.add(box("#4f514b", [1.15, 0.38, 0.08], [0, -0.28, 0.78]));
+  head.add(
+    sphere("#d95c42", [0.13, 0.13, 0.08], [-0.38, 0.08, 0.82], {
+      emissive: "#ff6a45",
+      emissiveIntensity: 1.5,
+    }),
+  );
+  head.add(
+    sphere("#d95c42", [0.13, 0.13, 0.08], [0.38, 0.08, 0.82], {
+      emissive: "#ff6a45",
+      emissiveIntensity: 1.5,
+    }),
+  );
+  head.add(box("#292d29", [0.58, 0.12, 0.08], [0, -0.48, 0.84]));
+  head.add(cyl("#e8b923", 0.2, 0.62, [-0.18, 0.78, 0], { outline: 0.025 }));
+  g.add(head);
+
+  // Sucata colorida presa entre as placas de pedra.
+  g.add(box("#3b82c4", [0.58, 0.7, 0.16], [1.05, 3.9, 0.92]));
+  g.add(sphere("#d9534f", 0.34, [-1.05, 4.0, -0.45]));
+  g.add(sphere("#3fa86b", 0.32, [1.0, 4.3, -0.5]));
+  g.add(bannerSprite("COLOSSO DO LIXO", "#4f514b", "#fff1d3", 3.8, 0.62));
+  g.children.at(-1).position.set(0, 6.85, 0);
+
+  g.userData.torso = torso;
+  g.userData.head = head;
+  g.userData.arms = arms;
+  g.userData.legs = legs;
   return g;
 }

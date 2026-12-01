@@ -1,0 +1,51 @@
+{
+  "id": "fase-3",
+  "name": "Distrito do Monstro de Lixo",
+  "intro": "Um monstro nasceu do lixo acumulado na praça. Colete os resíduos recicláveis, pressione X ou toque em × e atire lixo nele até derrotar a poluição.",
+  "width": 3600,
+  "ground": 585,
+  "spawnX": 90,
+  "finishOffset": 115,
+  "gardenStartX": 99999,
+  "platforms": [
+    { "x": 330, "y": 500, "w": 150, "h": 18, "type": "roof" },
+    { "x": 620, "y": 430, "w": 150, "h": 18, "type": "roof" },
+    { "x": 920, "y": 500, "w": 150, "h": 18, "type": "roof" },
+    { "x": 1200, "y": 420, "w": 170, "h": 18, "type": "roof" },
+    { "x": 1500, "y": 500, "w": 150, "h": 18, "type": "roof" },
+    { "x": 1780, "y": 420, "w": 170, "h": 18, "type": "roof" },
+    { "x": 2100, "y": 500, "w": 150, "h": 18, "type": "roof" },
+    { "x": 2380, "y": 420, "w": 170, "h": 18, "type": "roof" },
+    { "x": 2680, "y": 500, "w": 150, "h": 18, "type": "roof" }
+  ],
+  "seeds": [],
+  "trash": [
+    { "x": 520, "y": 559, "type": "metal" },
+    { "x": 1030, "y": 559, "type": "glass" },
+    { "x": 1560, "y": 559, "type": "plastic" },
+    { "x": 2200, "y": 559, "type": "paper" },
+    { "x": 2600, "y": 559, "type": "plastic" },
+    { "x": 2780, "y": 559, "type": "glass" },
+    { "x": 2970, "y": 559, "type": "metal" },
+    { "x": 3150, "y": 559, "type": "paper" },
+    { "x": 3420, "y": 559, "type": "plastic" }
+  ],
+  "hazards": [
+    { "x": 750, "y": 555, "type": "smog" },
+    { "x": 1120, "type": "vent", "phase": 0.5 },
+    { "x": 1450, "y": 555, "type": "bin" },
+    { "x": 1880, "type": "vent", "phase": 1.8 },
+    { "x": 2250, "y": 555, "type": "smog" }
+  ],
+  "checkpoints": [1200, 2100],
+  "boss": {
+    "name": "Monstro do Lixo",
+    "x": 3200,
+    "hp": 5,
+    "w": 150,
+    "h": 180,
+    "speed": 48,
+    "stompCooldown": 2.4,
+    "arenaStart": 2550
+  }
+}
