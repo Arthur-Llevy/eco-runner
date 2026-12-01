@@ -1,6 +1,7 @@
 {
   "id": "fase-2",
   "name": "Bairro ribeirinho",
+  "next": "fase-3",
   "intro": "A Defesa Civil emitiu um alerta de enchente. Recolha o lixo que entope os bueiros, leve os moradores até o ponto alto e salve o bairro antes que a água suba.",
   "width": 2600,
   "ground": 585,

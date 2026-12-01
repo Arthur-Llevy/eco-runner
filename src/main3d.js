@@ -7,7 +7,12 @@ import { loadLevel, LEVELS } from "./levels/loader.js";
 import { createGame } from "./game.js";
 import { onAction } from "./ui/overlay.js";
 import { ensureAudio, toggleMute } from "./engine/audio.js";
-import { drawProgress, drawAirMeter, drawTrashCounts } from "./ui/hud.js";
+import {
+  drawProgress,
+  drawAirMeter,
+  drawTrashCounts,
+  drawBossHud,
+} from "./ui/hud.js";
 import { drawFloodHud } from "./flood.js";
 import { createScene3D } from "./three/scene3d.js";
 
@@ -18,7 +23,11 @@ const input = createInput({ onStart: () => game?.start() });
 
 // ?fase=fase-2 abre a fase de enchente direto; vencer a fase 1 leva à 2.
 const requested = new URLSearchParams(location.search).get("fase");
-game = createGame(view, input, await loadLevel(LEVELS.includes(requested) ? requested : LEVELS[0]));
+game = createGame(
+  view,
+  input,
+  await loadLevel(LEVELS.includes(requested) ? requested : LEVELS[0]),
+);
 const g = game.state;
 const scene3d = createScene3D(document.getElementById("game3d"), wrap, g);
 
@@ -28,7 +37,9 @@ addEventListener("keydown", ensureAudio);
 document.getElementById("btn-mute").addEventListener("click", (e) => {
   e.currentTarget.textContent = toggleMute() ? "🔇" : "🔊";
 });
-document.getElementById("btn-restart").addEventListener("click", () => game.restart());
+document
+  .getElementById("btn-restart")
+  .addEventListener("click", () => game.restart());
 
 function render() {
   scene3d.render();
@@ -38,6 +49,7 @@ function render() {
   ctx.scale(view.scale, view.scale);
   const viewW = view.W / view.scale;
   if (g.flood) drawFloodHud(ctx, viewW, g);
+  else if (g.boss) drawBossHud(ctx, viewW, g.boss);
   else {
     drawProgress(ctx, viewW, g.collected, g.seedGoal);
     drawAirMeter(ctx, viewW, g.air);

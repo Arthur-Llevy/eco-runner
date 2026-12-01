@@ -11,7 +11,7 @@ python3 -m http.server 8000
 # abra http://localhost:8000
 ```
 
-Para abrir uma fase direto: `http://localhost:8000/?fase=fase-2`.
+Para abrir uma fase direto: `http://localhost:8000/3d.html?fase=fase-3`.
 
 ## Estrutura
 

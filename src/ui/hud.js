@@ -5,13 +5,26 @@ const $ = (id) => document.getElementById(id);
 
 export function updateHUD(g) {
   const flood = Boolean(g.flood);
-  $("seed-stat").hidden = flood;
+  const boss = Boolean(g.boss);
+  $("seed-stat").hidden = flood || boss;
   $("res-stat").hidden = !flood;
+  const bossStat = $("boss-stat");
+  if (bossStat) {
+    bossStat.hidden = !boss;
+    if (boss) {
+      const ammo = Object.values(g.trashCount).reduce((total, count) => total + count, 0);
+      bossStat.querySelector("b").textContent = `${g.boss.hp}/${g.boss.maxHp} · ${ammo} lixo`;
+    }
+  }
   $("seeds").textContent = `${g.collected} / ${g.seedGoal}`;
   $("rescued").textContent = `${g.rescued} / ${g.rescueGoal}`;
   $("lives").textContent = g.lives;
   $("score").textContent = String(g.score).padStart(3, "0");
-  $("goal-tip").textContent = flood ? `${g.rescueGoal} MORADORES` : `${g.seedGoal} SEMENTES`;
+  $("goal-tip").textContent = boss
+    ? "ATIRE LIXO"
+    : flood
+      ? `${g.rescueGoal} MORADORES`
+      : `${g.seedGoal} SEMENTES`;
 }
 
 // Barra de restauração desenhada no canvas.
@@ -59,4 +72,16 @@ export function drawTrashCounts(ctx, viewW, counts) {
     ctx.fillText(String(counts[t]), x + 11, y + 4);
     x += gap;
   }
+}
+export function drawBossHud(ctx, viewW, boss) {
+  if (!boss) return;
+  const barW = Math.min(300, viewW * 0.45);
+  const x = (viewW - barW) / 2;
+  const y = 82;
+  rect(ctx, x, y, barW, 10, "#17352d35", 6);
+  rect(ctx, x, y, barW * (boss.hp / boss.maxHp), 10, "#c94e3d", 6);
+  ctx.fillStyle = "#17352d";
+  ctx.font = "900 12px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillText(`${boss.name.toUpperCase()} · ${boss.hp}/${boss.maxHp}`, viewW / 2, y - 8);
 }

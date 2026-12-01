@@ -1,6 +1,12 @@
 // Teclado e botões de toque. `jumpPressed` marca só a borda de descida.
 export function createInput({ onStart }) {
-  const input = { left: false, right: false, jump: false, jumpPressed: false };
+  const input = {
+    left: false,
+    right: false,
+    jump: false,
+    jumpPressed: false,
+    attackPressed: false,
+  };
 
   const pressJump = () => {
     if (!input.jump) input.jumpPressed = true;
@@ -14,6 +20,7 @@ export function createInput({ onStart }) {
     if (k === "ArrowLeft" || k === "KeyA") input.left = true;
     if (k === "ArrowRight" || k === "KeyD") input.right = true;
     if (k === "Space" || k === "ArrowUp" || k === "KeyW") pressJump();
+    if (k === "KeyX" || k === "KeyF") input.attackPressed = true;
     if (k === "Enter") onStart();
   });
 
@@ -29,6 +36,7 @@ export function createInput({ onStart }) {
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       if (key === "jump") pressJump();
+      else if (key === "attack") input.attackPressed = true;
       else input[key] = true;
     });
     ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
@@ -43,6 +51,11 @@ export function createInput({ onStart }) {
     const p = input.jumpPressed;
     input.jumpPressed = false;
     return p;
+  };
+  input.consumeAttack = () => {
+    const pressed = input.attackPressed;
+    input.attackPressed = false;
+    return pressed;
   };
 
   return input;
