@@ -1,6 +1,12 @@
 // Teclado e botões de toque. `jumpPressed` marca só a borda de descida.
 export function createInput({ onStart }) {
-  const input = { left: false, right: false, jump: false, jumpPressed: false, attackPressed: false };
+  const input = {
+    left: false,
+    right: false,
+    jump: false,
+    jumpPressed: false,
+    attackPressed: false,
+  };
 
   const pressJump = () => {
     if (!input.jump) input.jumpPressed = true;

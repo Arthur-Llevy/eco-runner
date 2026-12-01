@@ -1,21 +1,50 @@
 import { clamp, rand } from "./engine/math.js";
 import { sfx } from "./engine/audio.js";
 import { odsMessage } from "./ui/ods.js";
-import { createPlayer, resetPlayer, updatePlayer, drawPlayer } from "./entities/player.js";
+import {
+  createPlayer,
+  resetPlayer,
+  updatePlayer,
+  drawPlayer,
+} from "./entities/player.js";
 import { createSeed, touchesSeed, drawSeed } from "./entities/seed.js";
 import { createHazard, touchesHazard, drawHazard } from "./entities/hazard.js";
 import { createPlatform, drawPlatform } from "./entities/platform.js";
-import { createTrash, touchesTrash, drawTrash, TRASH_TYPES } from "./entities/trash.js";
+import {
+  createTrash,
+  touchesTrash,
+  drawTrash,
+  TRASH_TYPES,
+} from "./entities/trash.js";
 import { burst, updateParticles, drawParticles } from "./entities/particles.js";
 import {
-  generateDecor, drawBackground, drawDecor, drawPlanted, drawGround, drawCheckpoint, drawFinish,
+  generateDecor,
+  drawBackground,
+  drawDecor,
+  drawPlanted,
+  drawGround,
+  drawCheckpoint,
+  drawFinish,
 } from "./render/scenery.js";
-import { updateHUD, drawProgress, drawAirMeter, drawTrashCounts, drawBossHud } from "./ui/hud.js";
+import {
+  updateHUD,
+  drawProgress,
+  drawAirMeter,
+  drawTrashCounts,
+  drawBossHud,
+} from "./ui/hud.js";
 import { say, updateToast } from "./ui/toast.js";
 import { showOverlay, hideOverlay, setIntro } from "./ui/overlay.js";
 import { hideAlert } from "./ui/alert.js";
 import { loadLevel, LEVELS } from "./levels/loader.js";
-import { initFlood, updateFlood, onFloodHit, drawFloodWorld, drawFloodOverlay, drawFloodHud } from "./flood.js";
+import {
+  initFlood,
+  updateFlood,
+  onFloodHit,
+  drawFloodWorld,
+  drawFloodOverlay,
+  drawFloodHud,
+} from "./flood.js";
 import { initBoss, updateBoss, drawBoss } from "./boss.js";
 
 const START_LIVES = 3;
@@ -69,7 +98,9 @@ export function createGame(view, input, levelData) {
     g.platforms = L.platforms.map(createPlatform);
     g.seeds = L.seeds.map(createSeed);
     g.trash = (L.trash ?? []).map(createTrash);
-    g.trashCount = Object.fromEntries(Object.keys(TRASH_TYPES).map((t) => [t, 0]));
+    g.trashCount = Object.fromEntries(
+      Object.keys(TRASH_TYPES).map((t) => [t, 0]),
+    );
     g.planted = [];
     g.air = AIR_START;
     g.airWarned = false;
@@ -114,7 +145,8 @@ export function createGame(view, input, levelData) {
     if (g.state === "playing" || starting) return;
     starting = true;
     try {
-      if (g.state === "won") g.level = await loadLevel(g.level.next ?? LEVELS[0]);
+      if (g.state === "won")
+        g.level = await loadLevel(g.level.next ?? LEVELS[0]);
       build();
       g.state = "playing";
       hideOverlay();
@@ -282,7 +314,9 @@ export function createGame(view, input, levelData) {
       if (g.collected >= g.seedGoal) finish();
       else if (g.finishHintCooldown === 0) {
         const left = g.seedGoal - g.collected;
-        say(`Faltam ${left} semente${left > 1 ? "s" : ""} para restaurar o parque.`);
+        say(
+          `Faltam ${left} semente${left > 1 ? "s" : ""} para restaurar o parque.`,
+        );
         g.finishHintCooldown = 3;
       }
     }
@@ -315,7 +349,8 @@ export function createGame(view, input, levelData) {
     drawDecor(ctx, scene);
     drawGround(ctx, scene);
     for (const pl of g.platforms) drawPlatform(ctx, pl, g.camera, scene.viewW);
-    for (const cp of g.checkpoints) drawCheckpoint(ctx, cp.x, cp.reached, scene);
+    for (const cp of g.checkpoints)
+      drawCheckpoint(ctx, cp.x, cp.reached, scene);
     for (const h of g.hazards) drawHazard(ctx, h, g.camera, scene.viewW);
     drawPlanted(ctx, g.planted, scene);
     for (const t of g.trash) drawTrash(ctx, t, g.camera, scene.viewW);

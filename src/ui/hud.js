@@ -73,7 +73,6 @@ export function drawTrashCounts(ctx, viewW, counts) {
     x += gap;
   }
 }
-
 export function drawBossHud(ctx, viewW, boss) {
   if (!boss) return;
   const barW = Math.min(300, viewW * 0.45);
